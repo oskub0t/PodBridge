@@ -19,7 +19,10 @@ one self-contained file, no installer, no .NET needed, Windows 10 (2004+) or 11,
 | | Sets the stereo output as default, keeps the PC's own mic as the everyday mic | Core Audio `IPolicyConfig` (what every audio switcher uses) |
 | Join a Teams call | Switches every default to the AirPods mic and hands-free output | Windows' own "which app is using the mic" record in HKCU |
 | | Warns if the AirPods mic gets no audio for 20 s | Peak meter on the AirPods capture endpoint |
+| | Optional *Calls use: This PC's mic*: stays in stereo and records with the PC's mic | Same default switching, hands-free endpoints never made default |
 | Leave the call | Restores high-quality stereo | Same as above |
+| Connect without the AirPods mic | Reconnects them once, at a quiet moment (no call, nothing playing), to bring the mic back | Windows sometimes brings up only the stereo link; the same one-shot disconnect + reconnect |
+| An app opens the AirPods mic outside a call | Tells you which app dropped the AirPods to call quality (once an hour per app) | Core Audio sessions on the AirPods mic (`IAudioSessionManager2`), checked only while Windows reports a mic in use |
 | Take an AirPod out / put it back | Pauses / resumes what was playing (Automatic Ear Detection) | In-ear flags in the advertisement + Windows' system media controls; resumes only what it paused |
 | Wear them with your phone, PC starts playing | "Move to This PC" card, or switches automatically | Like Apple's *Connect to This Mac*: Automatically / When Asked / Never |
 | Battery hits 20 % / 10 % | Low battery alert | Once per threshold; charging re-arms it |
@@ -77,7 +80,8 @@ PodBridge warns you when this happens, but the usual causes are:
 2. **The AirPods jumped to your iPhone/iPad/Mac.** On the iPhone: *Settings → [AirPods] →
    Connect to This iPhone → When Last Connected to This iPhone*.
 3. **Mic set to one bud.** *Settings → [AirPods] → Microphone → Automatically*.
-4. **Something else holds the mic.** "Copy Diagnostics" lists every app using it.
+4. **Something else holds the mic.** "Copy Diagnostics" lists every app using it, and every app
+   with a session on the AirPods mic.
 
 ## Design
 
@@ -121,6 +125,7 @@ nearby. **Read it and remove anything private before pasting it into a public is
   often they're heard either way)
 - `CallApps`: add your conferencing apps (substring of the mic-usage key)
 - `LaptopMicOutsideCalls` (true): keep the PC's mic as the everyday default
+- `CallMic` (`AirPods`): `ThisPc` keeps the AirPods in stereo during calls and uses the PC's mic
 - `MusicOutputName` / `CallOutputName` / `MicName`: pin exact endpoint names if auto-detect picks wrong
 - `ModelNames`: name a model the app doesn't know yet, e.g. `{ "0x4220": "AirPods …" }`
 

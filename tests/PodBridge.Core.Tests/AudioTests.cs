@@ -257,3 +257,128 @@ public class MicHealTests
         Assert.Equal(MicHealAction.None, h.Tick(true, true, false, T0.AddSeconds(10)));
     }
 }
+
+public class HighQualityCallsTests
+{
+    private static PodBridgeConfig ThisPc() => new() { CallMic = CallMicSource.ThisPc };
+
+    private static FakeBackend Connected()
+    {
+        var b = new FakeBackend();
+        b.Endpoints.AddRange([
+            new("spk", "Speakers (Realtek(R) Audio)", Flow.Render, true),
+            new("a2dp", "Headphones (AirPods Pro)", Flow.Render, true),
+            new("hfp", "Headset (AirPods Pro Hands-Free AG Audio)", Flow.Render, true),
+            new("mic", "Headset (AirPods Pro Hands-Free AG Audio)", Flow.Capture, true),
+            new("lapmic", "Microphone Array (Realtek(R) Audio)", Flow.Capture, true),
+        ]);
+        foreach (var role in Enum.GetValues<Role>())
+        {
+            b.Defaults[(Flow.Render, role)] = "spk";
+            b.Defaults[(Flow.Capture, role)] = "lapmic";
+        }
+        return b;
+    }
+
+    [Fact]
+    public void Default_is_the_airpods_mic() =>
+        Assert.Equal(CallMicSource.AirPods, new PodBridgeConfig().CallMic);
+
+    [Fact]
+    public void Setting_survives_a_save()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(ThisPc());
+        Assert.Contains("\"CallMic\":\"ThisPc\"", json);
+        Assert.Equal(CallMicSource.ThisPc, System.Text.Json.JsonSerializer.Deserialize<PodBridgeConfig>(json)!.CallMic);
+    }
+
+    [Fact]
+    public void Call_keeps_stereo_and_uses_the_pc_mic_for_every_role()
+    {
+        var b = Connected();
+        var c = new AudioModeController(b, ThisPc, _ => { });
+        c.ApplyMusicMode();
+        Assert.True(c.ApplyCallMode());
+
+        foreach (var role in Enum.GetValues<Role>())
+        {
+            Assert.Equal("a2dp", b.Defaults[(Flow.Render, role)]);
+            Assert.Equal("lapmic", b.Defaults[(Flow.Capture, role)]);
+        }
+        Assert.True(c.CallUsesPcMic);
+        Assert.False(c.CallHasAirPodsMic); // so the silent-AirPods-mic warning stays quiet
+    }
+
+    [Fact]
+    public void Hands_free_is_never_a_default_outside_calls_either()
+    {
+        // Teams opens the *communications* device when a call starts, before PodBridge notices the
+        // call: that must not be the hands-free link, or the AirPods drop to mono for a moment.
+        var b = Connected();
+        new AudioModeController(b, ThisPc, _ => { }).ApplyMusicMode();
+        Assert.Equal("a2dp", b.Defaults[(Flow.Render, Role.Communications)]);
+        Assert.Equal("lapmic", b.Defaults[(Flow.Capture, Role.Communications)]);
+        Assert.Equal("a2dp", b.Defaults[(Flow.Render, Role.Console)]);
+    }
+
+    [Fact]
+    public void Airpods_mic_is_the_fallback_when_the_pc_has_none()
+    {
+        var b = Connected();
+        b.Endpoints.RemoveAll(e => e.Id == "lapmic");
+        foreach (var role in Enum.GetValues<Role>()) b.Defaults[(Flow.Capture, role)] = "mic";
+        var c = new AudioModeController(b, ThisPc, _ => { });
+        c.ApplyCallMode();
+        Assert.False(c.CallUsesPcMic);
+        Assert.True(c.CallHasAirPodsMic);
+        Assert.Equal("hfp", b.Defaults[(Flow.Render, Role.Communications)]);
+        Assert.Equal("mic", b.Defaults[(Flow.Capture, Role.Communications)]);
+    }
+
+    [Fact]
+    public void Missing_airpods_mic_does_not_matter()
+    {
+        // 0.4.10 field log: only the stereo endpoint is active. With high-quality calls that's fine.
+        var b = new FakeBackend();
+        b.Endpoints.AddRange([
+            new("spk", "Speakers (Realtek(R) Audio)", Flow.Render, true),
+            new("air", "Headphones (Ossian’s AirPods Pro - Find My)", Flow.Render, true),
+            new("array", "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)", Flow.Capture, true),
+        ]);
+        foreach (var role in Enum.GetValues<Role>())
+        {
+            b.Defaults[(Flow.Render, role)] = "spk";
+            b.Defaults[(Flow.Capture, role)] = "array";
+        }
+        var c = new AudioModeController(b, () => new PodBridgeConfig
+            { DeviceName = "Ossian’s AirPods Pro - Find My", CallMic = CallMicSource.ThisPc }, _ => { });
+        c.ApplyCallMode();
+        Assert.True(c.CallUsesPcMic);
+        Assert.Equal("air", b.Defaults[(Flow.Render, Role.Communications)]);
+        Assert.Equal("array", b.Defaults[(Flow.Capture, Role.Communications)]);
+    }
+
+    [Fact]
+    public void Prefers_the_mic_that_was_default_before_the_call()
+    {
+        var b = Connected();
+        b.Endpoints.Add(new("dock", "Microphone (USB-C Dock Audio)", Flow.Capture, true));
+        b.Defaults[(Flow.Capture, Role.Console)] = "dock";
+        var c = new AudioModeController(b, ThisPc, _ => { });
+        c.ApplyCallMode();
+        Assert.Equal("dock", b.Defaults[(Flow.Capture, Role.Communications)]);
+    }
+
+    [Fact]
+    public void Back_to_music_restores_stereo_and_pc_mic()
+    {
+        var b = Connected();
+        var c = new AudioModeController(b, ThisPc, _ => { });
+        c.ApplyCallMode();
+        c.ApplyMusicMode();
+        Assert.False(c.InCallMode);
+        Assert.Equal("a2dp", b.Defaults[(Flow.Render, Role.Multimedia)]);
+        Assert.Equal("lapmic", b.Defaults[(Flow.Capture, Role.Console)]);
+        Assert.True(c.CallUsesPcMic); // still describes the call that just ended
+    }
+}

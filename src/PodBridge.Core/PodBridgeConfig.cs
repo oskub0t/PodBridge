@@ -51,6 +51,14 @@ public sealed class PodBridgeConfig
     public bool LaptopMicOutsideCalls { get; set; } = true;
 
     /// <summary>
+    /// Which mic calls use. AirPods (default): call mode switches to the AirPods' hands-free link,
+    /// which is mono. ThisPc ("high-quality calls"): the AirPods stay on stereo "Headphones" and the
+    /// PC's own mic records, so you hear the call in stereo but the PC's mic picks up the room.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<CallMicSource>))]
+    public CallMicSource CallMic { get; set; } = CallMicSource.AirPods;
+
+    /// <summary>
     /// Advanced features (noise control, Conversation Awareness, exact battery, instant ear
     /// detection). OFF by default, and only usable once the separately installed PodBridge driver
     /// is present, which needs administrator rights to install. Without it PodBridge runs the
@@ -99,4 +107,12 @@ public sealed class PodBridgeConfig
         if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) s = s[2..];
         return ushort.TryParse(s, System.Globalization.NumberStyles.HexNumber, null, out id);
     }
+}
+
+public enum CallMicSource
+{
+    /// <summary>The AirPods mic (Bluetooth hands-free: mono sound during the call).</summary>
+    AirPods,
+    /// <summary>This PC's own mic; the AirPods keep playing in stereo.</summary>
+    ThisPc,
 }

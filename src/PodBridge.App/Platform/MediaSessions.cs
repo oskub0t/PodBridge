@@ -20,6 +20,9 @@ internal sealed class MediaSessions
 
     public bool HasPausedByUs => _pausedByUs.Count > 0;
 
+    /// <summary>Some media session is playing right now (as of the last playback change).</summary>
+    public bool AnyPlaying { get { lock (_gate) return _anyPlaying; } }
+
     public async Task InitAsync()
     {
         try

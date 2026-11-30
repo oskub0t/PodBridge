@@ -524,15 +524,7 @@ internal sealed partial class AppController : IDisposable
         {
             if (_mode.Resolve()?.Mic is null) TryRestoreMic();
             _mode.ApplyCallMode();
-            if (_mode.CallHasAirPodsMic) Hud.Show("Call mode", $"AirPods mic on for {FriendlyApp(app)}");
-            else
-            {
-                Log.Write("Call mode: Windows offers no AirPods microphone");
-                Hud.Show("No AirPods microphone",
-                    $"Windows isn't offering the AirPods mic right now, so {FriendlyApp(app)} uses this PC's mic. " +
-                    "Try reconnecting the AirPods to get it back.",
-                    HudKind.Warning, 10);
-            }
+            ShowCallModeNotice(app);
         }
         else if (!OnPcAudioStarted($"{FriendlyApp(app)} is using a microphone. Use your AirPods for this call?")
                  && !_presence.IsStale(DateTimeOffset.Now))
@@ -549,7 +541,7 @@ internal sealed partial class AppController : IDisposable
         if (_mode.InCallMode && !_manualCallMode && _connected)
         {
             _mode.ApplyMusicMode();
-            Hud.Show("Music mode", "High-quality stereo restored");
+            ShowMusicRestoredNotice();
         }
         RefreshUi();
     }
@@ -691,6 +683,7 @@ internal sealed partial class AppController : IDisposable
     private bool OnPcAudioStarted(string? reason)
     {
         var now = DateTimeOffset.Now;
+        if (MicRepairBusy) return true; // offline for a moment on purpose: already reconnecting
         var latest = _presence.IsStale(now) ? null : _presence.Latest;
         var decision = _switch.OnPcAudioStarted(_cfg.ConnectToThisPc, latest, _connected,
             now - _manualDisconnectAt < ManualDisconnectGrace, now);
@@ -740,6 +733,7 @@ internal sealed partial class AppController : IDisposable
                 break;
             case MicHealAction.NeedsReconnect:
                 EarLog("connected without the AirPods mic (hands-free driver not present): a reconnect fixes it");
+                RequestMicRepair();
                 break;
         }
     }
@@ -773,9 +767,10 @@ internal sealed partial class AppController : IDisposable
             HealMic(now);
             UpdateAdvanced(now);
             CheckCalls();
+            TickCalls(now);
             UpdatePerformance(now);
 
-            if (_mode.InCallMode && _endpoints?.Mic is { Active: true } mic &&
+            if (_mode.InCallMode && _mode.CallHasAirPodsMic && _endpoints?.Mic is { Active: true } mic &&
                 _watchdog.Tick(_audio.GetPeak(mic.Id), now, _cfg.SilentMicWarningSeconds))
             {
                 _micWarning = "Your AirPods mic isn't receiving any audio. In Teams, check Settings → Devices → Microphone, " +
@@ -967,6 +962,7 @@ internal sealed partial class AppController : IDisposable
         sb.AppendLine().AppendLine("Apps using the microphone now:");
         foreach (var m in _micUsage.Read().Where(m => m.InUse))
             sb.AppendLine($"  {m.AppKey}");
+        AppendCallsDiagnostics(sb);
 
         var text = sb.ToString();
         Log.Write("Diagnostics:\n" + text);
