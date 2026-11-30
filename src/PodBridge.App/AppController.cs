@@ -26,7 +26,7 @@ namespace PodBridge.App;
 ///   AirPod out / back in → pause / resume (ear detection, from the advert's in-ear flags)
 ///   worn elsewhere + this PC starts audio → "Move to This PC"
 /// </summary>
-internal sealed class AppController : IDisposable
+internal sealed partial class AppController : IDisposable
 {
     private const short LearnRssi = -60;                 // "right next to the PC" for set-up prompts
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
