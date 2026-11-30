@@ -11,6 +11,7 @@ public sealed record PanelState(
     bool Connected,
     bool InCallMode,
     bool AutoCallMode,
+    bool CallsUsePcMic,
     BatteryView? Battery,
     bool Nearby,
     int? WindowsBattery,
@@ -67,10 +68,14 @@ public partial class StatusPanel : Window
             MusicSeg.IsChecked = !s.InCallMode;
             CallSeg.IsChecked = s.InCallMode;
             MusicSeg.IsEnabled = CallSeg.IsEnabled = s.Connected;
-            ModeHint.Text = s.InCallMode
-                ? "Using the AirPods mic. Sound is mono while the mic is on; that's a Bluetooth limit."
-                : s.AutoCallMode ? "High-quality stereo. Switches to the AirPods mic when a call starts."
-                                 : "High-quality stereo.";
+            ModeHint.Text = (s.InCallMode, s.CallsUsePcMic, s.AutoCallMode) switch
+            {
+                (true, true, _) => "In a call: stereo sound, using this PC's mic.",
+                (true, false, _) => "Using the AirPods mic. Sound is mono while the mic is on; that's a Bluetooth limit.",
+                (false, true, true) => "High-quality stereo. Calls use this PC's mic, so sound stays stereo.",
+                (false, false, true) => "High-quality stereo. Switches to the AirPods mic when a call starts.",
+                _ => "High-quality stereo.",
+            };
 
             Banner.Visibility = s.Warning is null ? Visibility.Collapsed : Visibility.Visible;
             BannerText.Text = s.Warning ?? "";

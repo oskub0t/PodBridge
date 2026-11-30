@@ -842,6 +842,7 @@ internal sealed partial class AppController : IDisposable
             Connected: _connected,
             InCallMode: _mode.InCallMode,
             AutoCallMode: _cfg.AutoCallMode,
+            CallsUsePcMic: _cfg.CallMic == CallMicSource.ThisPc,
             Battery: battery,
             Nearby: nearby,
             WindowsBattery: _windowsBattery,
