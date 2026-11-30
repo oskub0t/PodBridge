@@ -137,11 +137,20 @@ Field captures are kept as unit tests (`FeatureTests.cs`, `LidAndConnectTests.cs
    "AirPods mic on". Now it warns instead (`AudioModeController.CallHasAirPodsMic`). Diagnostics
    show each active mic's level. Fixed: reopening the case 4–30 s after closing it dismissed the
    new card at once (the "no adverts" clock started from the previous, stale advert).
-   Mic gone: re-pairing brings it back (owner). If Windows only has the "Headset" endpoint
-   DISABLED, PodBridge now re-enables it (IPolicyConfig.SetEndpointVisibility, admin need
-   unknown) on connect and at call start. Diagnostics list "AirPods endpoints in any state":
-   next paste tells DISABLED (fixable here) from "not present" (hands-free profile gone; then
-   ask whether a plain Disconnect/Connect, without re-pairing, also brings it back).
+   **Missing AirPods mic, findings (0.4.10, 30 Nov):** every AirPods "Headset"/hands-free
+   endpoint is "not present", only stereo "Headphones" is active. Not disabled. On this PC a
+   profile that isn't connected shows exactly like that (all AirPods endpoints were "not present"
+   when disconnected on 28 Nov). So the stereo (A2DP) link connected but the call (HFP) link
+   didn't; nothing was deleted. Re-pairing fixes it (owner). Plan, in order:
+   a. Owner test: PodBridge Disconnect → 5 s → Connect (KS one-shot, already built); and lid
+      closed 10 s → reopen. Does either bring "Headset" back without re-pairing?
+   b. Timeline: log when the AirPods mic appears/disappears, next to connects, ears and calls,
+      to find the trigger (connected from the iPhone side? connected mid-call? HFP late?).
+   c. If (a) works: auto-repair. Connected ≥10 s with no mic → reconnect, only when not in a
+      call and nothing is playing, with a notice. In a call: a card "Fix mic" (≈5 s audio gap).
+   d. If not: try toggling the Hands-free service (BluetoothSetServiceState) and check whether a
+      standard user may; otherwise nothing left short of re-pairing (needs the case button).
+   e. "High-quality calls" (laptop mic + stereo) makes a missing AirPods mic harmless.
    Watch: private memory 179 MB after start (28 Nov) vs 277 MB after ~2 days (30 Nov); ask for
    another reading before suspecting a leak (cards are new windows each time).
 2. **Memory**: 0.4.6 reported 460 MB working set, 268 MB private, only 6 MB .NET heap, GPU tier 2.
