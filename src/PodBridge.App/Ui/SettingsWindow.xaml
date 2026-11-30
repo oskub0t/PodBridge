@@ -113,6 +113,21 @@
                     <TextBlock Style="{StaticResource RowNote}"
                                Text="Switches to the AirPods mic when Teams, Zoom, Slack or Webex starts using a microphone, and back to high-quality audio afterwards."/>
                     <Rectangle Style="{StaticResource Divider}"/>
+                    <Grid Margin="10,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Calls use"/>
+                        <ComboBox x:Name="CallMicCombo" Grid.Column="1" MinWidth="190"
+                                  AutomationProperties.Name="Calls use">
+                            <ComboBoxItem Content="AirPods mic"/>
+                            <ComboBoxItem Content="This PC's mic (better sound)"/>
+                        </ComboBox>
+                    </Grid>
+                    <TextBlock Style="{StaticResource RowNote}"
+                               Text="With this PC's mic you hear calls in stereo instead of the AirPods' mono call sound, but the PC's mic picks up more of the room."/>
+                    <Rectangle Style="{StaticResource Divider}"/>
                     <CheckBox x:Name="SilentMicSw" Style="{StaticResource Switch}" Content="Warn when the AirPods mic gets no audio"/>
                     <Rectangle Style="{StaticResource Divider}"/>
                     <CheckBox x:Name="LaptopMicSw" Style="{StaticResource Switch}" Content="Use this PC's mic outside calls"/>

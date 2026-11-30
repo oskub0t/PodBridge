@@ -67,6 +67,8 @@ public partial class SettingsWindow : Window
             if (AutoConnectCombo.SelectedIndex == 1) _cfg.ConnectWhen = ConnectTrigger.CaseOpens;
             else if (AutoConnectCombo.SelectedIndex == 0) _cfg.ConnectWhen = ConnectTrigger.PutInEar;
         });
+        CallMicCombo.SelectionChanged += (_, _) => Change(() =>
+            _cfg.CallMic = CallMicCombo.SelectedIndex == 1 ? CallMicSource.ThisPc : CallMicSource.AirPods);
         Bind(PopupSw, v => _cfg.ShowPopup = v);
         Bind(EarSw, v => _cfg.EarDetection = v);
         Bind(CallSw, v => _cfg.AutoCallMode = v);
@@ -105,6 +107,7 @@ public partial class SettingsWindow : Window
         PopupSw.IsChecked = _cfg.ShowPopup;
         EarSw.IsChecked = _cfg.EarDetection;
         CallSw.IsChecked = _cfg.AutoCallMode;
+        CallMicCombo.SelectedIndex = _cfg.CallMic == CallMicSource.ThisPc ? 1 : 0;
         SilentMicSw.IsChecked = _cfg.SilentMicWarningSeconds > 0;
         LowBatterySw.IsChecked = _cfg.LowBatteryAlerts;
         LaptopMicSw.IsChecked = _cfg.LaptopMicOutsideCalls;
