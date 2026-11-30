@@ -144,6 +144,7 @@ internal sealed partial class AppController : IDisposable
             _myAdverts++;
             // While the advanced session reports exact (1 %) battery, don't overwrite it with 10 % steps.
             if (_aap?.Battery is null && _battery.Observe(s)) BatteryStore.Save(_battery);
+            RecordBatteryHistory(s);
             _card?.UpdateBattery(_battery.View(DateTimeOffset.Now));
             HandleEars(s);
             HandleBattery(s);
@@ -661,6 +662,7 @@ internal sealed partial class AppController : IDisposable
             l?.State == ChargeState.Charging, r?.State == ChargeState.Charging, c?.State == ChargeState.Charging,
             _ear.InEarCount >= 1, _ear.InEarCount >= 2, 0, DateTimeOffset.Now);
         if (_battery.Observe(s)) BatteryStore.Save(_battery);
+        RecordBatteryHistory(s, exact: true);
         HandleBattery(s);
         RefreshUi();
     }
@@ -774,6 +776,7 @@ internal sealed partial class AppController : IDisposable
             UpdateAdvanced(now);
             CheckCalls();
             UpdatePerformance(now);
+            SaveBatteryHistoryIfDue(now);
 
             if (_mode.InCallMode && _endpoints?.Mic is { Active: true } mic &&
                 _watchdog.Tick(_audio.GetPeak(mic.Id), now, _cfg.SilentMicWarningSeconds))
@@ -855,6 +858,7 @@ internal sealed partial class AppController : IDisposable
                 ? $"Last checked {t.LocalDateTime:d MMM HH:mm}" : "Not checked yet")));
         _settings?.ApplyAdvanced(new AdvancedState(
             _driverInstalled, _cfg.AdvancedFeatures, _aap is not null, _aap?.NoiseMode, _aap?.ConversationAwareness));
+        ApplyBatteryInsights(now);
     }
 
     private static string Pct(int? v) => v is int x ? $"{x}%" : "–";
@@ -956,6 +960,7 @@ internal sealed partial class AppController : IDisposable
         sb.AppendLine().AppendLine($"Advanced features: enabled={_cfg.AdvancedFeatures} driver installed={_driverInstalled} " +
                                    $"session={(_aap is null ? "none" : $"open, mode={_aap.NoiseMode}, CA={_aap.ConversationAwareness}")}");
         sb.AppendLine().AppendLine($"Lid: adverts every ~{_lidCadence.Threshold.TotalMilliseconds / 4:0} ms (closes card after {_lidCadence.Threshold.TotalMilliseconds:0} ms of silence)");
+        AppendBatteryDiagnostics(sb);
         sb.AppendLine().AppendLine("Ears, lid and ear-detection actions (newest last):");
         foreach (var line in _earLog) sb.AppendLine("  " + line);
 
@@ -1148,6 +1153,7 @@ internal sealed partial class AppController : IDisposable
     {
         _timer.Stop();
         _lidTimer.Stop();
+        SaveBatteryHistory();
         StopAap();
         _ble.Dispose();
         _micWatcher?.Dispose();

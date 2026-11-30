@@ -144,6 +144,8 @@ public partial class SettingsWindow : Window
         BtNameText.Text = d.BluetoothName ?? "–";
     }
 
+    public void ApplyBatteryInsights(BatteryInsightsState s) => BatteryInsights.Apply(s);
+
     private void ApplyArtwork()
     {
         if (Artwork.Fancy) HeroImage.Source ??= Artwork.Hero;
