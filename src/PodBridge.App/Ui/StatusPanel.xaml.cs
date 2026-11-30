@@ -78,6 +78,13 @@ public partial class StatusPanel : Window
         finally { _updating = false; }
     }
 
+    /// <summary>"About 2 h 10 min left" under the battery, or nothing.</summary>
+    public void ApplyTimeLeft(string? text)
+    {
+        TimeLeftText.Text = text ?? "";
+        TimeLeftText.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     public void Dismiss()
     {
         if (_closing) return;

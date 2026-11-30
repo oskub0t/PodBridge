@@ -20,6 +20,8 @@
             </Grid>
 
             <ui:BatteryRow x:Name="Batteries" Margin="0,18,0,4"/>
+            <TextBlock x:Name="TimeLeftText" Style="{StaticResource Secondary}" HorizontalAlignment="Center"
+                       Margin="0,6,0,0" Visibility="Collapsed"/>
 
             <Border x:Name="Banner" CornerRadius="10" Background="{DynamicResource FillBrush}" Padding="12,10"
                     Margin="0,14,0,0" Visibility="Collapsed">

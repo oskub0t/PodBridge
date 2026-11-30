@@ -17,4 +17,7 @@
     <SolidColorBrush x:Key="TrackBrush" Color="#33FFFFFF"/>
     <SolidColorBrush x:Key="GlyphBrush" Color="#E5E5EA"/>
     <SolidColorBrush x:Key="SwitchOffBrush" Color="#39393D"/>
+    <!-- Battery chart: hairline grid, and the soft wash behind bars while charging. -->
+    <SolidColorBrush x:Key="ChartGridBrush" Color="#24FFFFFF"/>
+    <SolidColorBrush x:Key="ChartChargeBrush" Color="#3330D158"/>
 </ResourceDictionary>

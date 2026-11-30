@@ -26,6 +26,7 @@ https://github.com/oskub0t/PodBridge
 | Silent-mic warning in calls | peak meter on AirPods capture endpoint | built, untested |
 | Move to This PC (worn elsewhere + PC plays) | SwitchAdvisor + notification | built, untested |
 | Low battery alerts | `LowBatteryMonitor` | built |
+| Battery history, "About 2 h 10 min left", 24 h chart | `Battery/BatteryHistory` (week, `battery-history.json`), `BatteryEstimator` (drain per pod from step-to-step timing, hidden until 2 measured steps), `BatteryChart`; UI `Ui/BatteryInsights` + `BatteryChartView` (preview: `docs/design/battery-chart-*.png`) | built, untested on hardware |
 | Windows notifications (toasts) | Microsoft.Toolkit.Uwp.Notifications, fallback to own HUD | built; **owner's PC reports notifications "off"** (Windows setting/Focus/policy), so it falls back |
 | Install for this user, Start menu, Settings → Apps, uninstall | `Installer.cs` (HKCU only) | installed copy confirmed running |
 | Update check (daily, GitHub Releases) + one-click update | `Updater.cs`, `ReleaseInfo` | release flow confirmed for v0.4.1 |
@@ -58,7 +59,7 @@ tools/icon, tools/render3d   app icon and 3D artwork generators
 assets/3d/airpods_4.glb CC BY 4.0 model (credit in THIRD-PARTY-NOTICES.md)
 ```
 
-Runtime files: config `%APPDATA%\PodBridge\config.json`; log, battery memory and update downloads
+Runtime files: config `%APPDATA%\PodBridge\config.json`; log, battery memory, battery history and update downloads
 in `%LOCALAPPDATA%\PodBridge\`; installed copy `%LOCALAPPDATA%\Programs\PodBridge\PodBridge.exe`.
 Command-line modes: `--background`, `--uninstall`, `--apply-update <target>`, `--wait-for-previous`,
 `--updated`.
@@ -173,8 +174,8 @@ Field captures are kept as unit tests (`FeatureTests.cs`, `LidAndConnectTests.cs
    Microsoft.Toolkit.Uwp.Notifications (could be replaced with the WinRT toast API directly).
 3. **Notifications show "off"** on the owner's PC; verify in Windows Settings → Notifications.
 4. **Split `AppController`** (connection, ears/lid, cards, calls, updates, diagnostics).
-5. Ideas not started: walk-away lock, battery
-   history/time-left, global shortcuts, iPhone media/battery via BLE (AMS).
+5. Ideas not started: global shortcuts, iPhone media/battery via BLE (AMS); exact 1 % battery by
+   decrypting adverts with a key fetched once elsewhere (owner asked about it, 30 Nov).
 6. Code signing (SignPath Foundation, free for OSS) to avoid SmartScreen/AppLocker issues.
 7. Optional: history clean-up of committed exes; bump GitHub Actions to Node 24 versions.
 

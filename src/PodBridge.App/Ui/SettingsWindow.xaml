@@ -54,7 +54,11 @@
             </Grid>
 
             <Border Style="{StaticResource Group}" Margin="0,24,0,0" Padding="8,18,8,14">
-                <ui:BatteryRow x:Name="Batteries"/>
+                <StackPanel>
+                    <ui:BatteryRow x:Name="Batteries"/>
+                    <!-- Time left + 24-hour chart (own control, movable) -->
+                    <ui:BatteryInsights x:Name="BatteryInsights"/>
+                </StackPanel>
             </Border>
 
             <!-- Connection -->
