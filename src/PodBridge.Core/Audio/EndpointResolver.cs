@@ -48,6 +48,16 @@ public static partial class EndpointResolver
     /// </summary>
     public static string DisplayName(string deviceName) => FindMySuffixRegex().Replace(deviceName, "").Trim();
 
+    /// <summary>
+    /// Does this endpoint belong to the AirPods with this name? Ignores the " - Find My" suffix
+    /// on both sides: the same AirPods appear with and without it (0.5.2 field log, 30 Nov: set up
+    /// as "Ossian’s AirPods Pro - Find My", later listed by Windows as "Ossian’s AirPods Pro"; the
+    /// exact match found nothing, so Connect did nothing and the card said they weren't paired).
+    /// </summary>
+    public static bool BelongsTo(string endpointName, string? deviceName) =>
+        !string.IsNullOrWhiteSpace(deviceName) &&
+        DisplayName(BaseDeviceName(endpointName)).Equals(DisplayName(deviceName), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Distinct device names of AirPods-looking endpoints (for auto-detect / diagnostics).</summary>
     public static IReadOnlyList<string> FindAirPodsDevices(IEnumerable<AudioEndpoint> endpoints) =>
         endpoints
@@ -66,14 +76,14 @@ public static partial class EndpointResolver
             device = found[0];
         }
 
-        bool BelongsToDevice(AudioEndpoint e) =>
-            BaseDeviceName(e.Name).Equals(device, StringComparison.OrdinalIgnoreCase);
+        bool BelongsToDevice(AudioEndpoint e) => BelongsTo(e.Name, device);
 
         AudioEndpoint? ByExactName(string? name, Flow flow) =>
             name is null ? null : endpoints.FirstOrDefault(e => e.Flow == flow &&
                 e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-        var mine = endpoints.Where(BelongsToDevice).ToList();
+        // Connected endpoints first: an old name's leftover can still be listed as unplugged.
+        var mine = endpoints.Where(BelongsToDevice).OrderByDescending(e => e.Active).ToList();
         var renders = mine.Where(e => e.Flow == Flow.Render).ToList();
 
         static bool IsHandsFree(AudioEndpoint e) =>

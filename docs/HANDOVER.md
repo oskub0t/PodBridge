@@ -96,6 +96,10 @@ Command-line modes: `--background`, `--uninstall`, `--apply-update <target>`, `-
 Apple manufacturer data, type `0x07`, plain variant only (prefix `0x01`, 25 bytes). The 17-byte
 `0x06` variant is encrypted and must be ignored (misreading it saved a bogus model ID once).
 
+- **Bluetooth name varies:** the same AirPods appear in Windows as "Ossian’s AirPods Pro - Find My"
+  in one session and "Ossian’s AirPods Pro" in another (owner, 30 Nov; firmware adds the suffix for
+  non-Apple hosts, not consistently). Always match with `EndpointResolver.BelongsTo`, which ignores
+  the suffix; an exact match broke Connect, the case card ("not paired") and the walk-away lock in 0.5.2.
 - **Model ID** bytes 3–4, always ends in `0x20`: Pro 3 = `0x2720`, AirPods 5 = `0x3620` (both
   confirmed), table in `AirPodsModels.cs` and the README. BTHENUM PID = byte-swapped ID (`2027`).
 - **Status byte**: `0x20` = advertiser is the LEFT pod. For a pod OUT of the case: `0x02` = this pod

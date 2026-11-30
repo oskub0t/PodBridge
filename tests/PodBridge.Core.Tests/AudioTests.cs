@@ -382,3 +382,41 @@ public class HighQualityCallsTests
         Assert.True(c.CallUsesPcMic); // still describes the call that just ended
     }
 }
+
+public class DeviceRenameTests
+{
+    [Fact]
+    public void Same_airpods_with_and_without_the_find_my_suffix()
+    {
+        // 0.5.2 field log (30 Nov): config says "Ossian’s AirPods Pro - Find My"; Windows now lists
+        // "Headphones (Ossian’s AirPods Pro)" (unplugged), the "- Find My" endpoints are not present.
+        AudioEndpoint[] endpoints =
+        [
+            new("spk", "Speakers (Realtek(R) Audio)", Flow.Render, true),
+            new("air", "Headphones (Ossian’s AirPods Pro)", Flow.Render, false),
+            new("jabra", "Headphones (2- Jabra Evolve2 65)", Flow.Render, false),
+            new("array", "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)", Flow.Capture, true),
+        ];
+        var r = EndpointResolver.Resolve(endpoints, new PodBridgeConfig { DeviceName = "Ossian’s AirPods Pro - Find My" });
+        Assert.NotNull(r);
+        Assert.Equal("air", r!.MusicOutput!.Id);
+        Assert.Null(r.Mic);
+
+        // And the other way round.
+        Assert.True(EndpointResolver.BelongsTo("Headset (Ossian’s AirPods Pro - Find My Hands-Free)", "Ossian’s AirPods Pro"));
+        Assert.False(EndpointResolver.BelongsTo("Headphones (Ossian’s AirPods Pro 2)", "Ossian’s AirPods Pro"));
+        Assert.False(EndpointResolver.BelongsTo("Headphones (Ossian’s AirPods Pro)", null));
+    }
+
+    [Fact]
+    public void Connected_endpoint_wins_over_an_old_unplugged_one()
+    {
+        AudioEndpoint[] endpoints =
+        [
+            new("old", "Headphones (Ossian’s AirPods Pro - Find My)", Flow.Render, false),
+            new("new", "Headphones (Ossian’s AirPods Pro)", Flow.Render, true),
+        ];
+        var r = EndpointResolver.Resolve(endpoints, new PodBridgeConfig { DeviceName = "Ossian’s AirPods Pro - Find My" });
+        Assert.Equal("new", r!.MusicOutput!.Id);
+    }
+}

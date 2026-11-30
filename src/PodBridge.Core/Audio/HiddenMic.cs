@@ -16,6 +16,6 @@ public static class HiddenMic
         string.IsNullOrWhiteSpace(deviceName)
             ? []
             : endpoints.Where(e => e.State == "DISABLED" &&
-                                   EndpointResolver.BaseDeviceName(e.Name).Equals(deviceName, StringComparison.OrdinalIgnoreCase))
+                                   EndpointResolver.BelongsTo(e.Name, deviceName))
                        .Select(e => e.Id).ToList();
 }

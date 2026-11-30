@@ -391,10 +391,18 @@ internal sealed partial class AppController : IDisposable
     private void Connect()
     {
         _endpoints ??= _mode.Resolve();
-        if (_endpoints is null) return;
+        if (_endpoints is null)
+        {
+            var listed = EndpointResolver.FindAirPodsDevices(_audio.GetEndpoints());
+            EarLog($"connect: no Windows audio device matches '{_cfg.DeviceName}'" +
+                   (listed.Count > 0 ? $" (Windows lists: {string.Join(", ", listed)})" : " (no AirPods paired)"));
+            Hud.Show("Can't find your AirPods in Windows",
+                listed.Count > 0 ? "They may have a new name. Use Settings → Help → Set up different AirPods."
+                                 : "Pair them in Bluetooth settings first.", HudKind.Warning, 6);
+            return;
+        }
         var all = _audio.GetEndpoints()
-            .Where(e => EndpointResolver.BaseDeviceName(e.Name)
-                .Equals(_endpoints.DeviceName, StringComparison.OrdinalIgnoreCase));
+            .Where(e => EndpointResolver.BelongsTo(e.Name, _endpoints.DeviceName));
         int ok = _audio.RequestConnection(all, connect: true);
         EarLog($"connect requested: {_audio.LastRequestSummary}");
         if (ok == 0)
@@ -410,8 +418,7 @@ internal sealed partial class AppController : IDisposable
     {
         if (_endpoints is null) { EarLog("disconnect: AirPods not found among Windows' audio devices"); return; }
         var all = _audio.GetEndpoints()
-            .Where(e => EndpointResolver.BaseDeviceName(e.Name)
-                .Equals(_endpoints.DeviceName, StringComparison.OrdinalIgnoreCase));
+            .Where(e => EndpointResolver.BelongsTo(e.Name, _endpoints.DeviceName));
         int ok = _audio.RequestConnection(all, connect: false);
         EarLog($"disconnect requested: {_audio.LastRequestSummary}");
         if (ok == 0)
@@ -728,13 +735,13 @@ internal sealed partial class AppController : IDisposable
     {
         string device = _endpoints?.DeviceName ?? _cfg.DeviceName ?? "";
         bool unplugged = _audio.GetEndpoints().Any(e => e.Flow == Flow.Capture && !e.Active &&
-            EndpointResolver.BaseDeviceName(e.Name).Equals(device, StringComparison.OrdinalIgnoreCase));
+            EndpointResolver.BelongsTo(e.Name, device));
         switch (_micHeal.Tick(_connected, _endpoints?.Mic?.Active == true, unplugged, now))
         {
             case MicHealAction.ConnectHandsFree:
                 // Not Connect(): we're already connected, so no "connecting" state or timeout.
                 _audio.RequestConnection(_audio.GetEndpoints().Where(e =>
-                    EndpointResolver.BaseDeviceName(e.Name).Equals(device, StringComparison.OrdinalIgnoreCase)), connect: true);
+                    EndpointResolver.BelongsTo(e.Name, device)), connect: true);
                 EarLog($"connected without the AirPods mic → asked its hands-free link to connect: {_audio.LastRequestSummary}");
                 break;
             case MicHealAction.NeedsReconnect:

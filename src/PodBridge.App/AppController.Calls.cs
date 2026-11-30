@@ -117,7 +117,7 @@ internal sealed partial class AppController
         string? device = _micRepairDevice ?? _endpoints?.DeviceName ?? _cfg.DeviceName;
         if (device is null) { EarLog("mic repair: AirPods not found among Windows' audio devices"); return 0; }
         int ok = _audio.RequestConnection(_audio.GetEndpoints().Where(e =>
-            EndpointResolver.BaseDeviceName(e.Name).Equals(device, StringComparison.OrdinalIgnoreCase)), connect);
+            EndpointResolver.BelongsTo(e.Name, device)), connect);
         EarLog($"mic repair: {(connect ? "connect" : "disconnect")} requested: {_audio.LastRequestSummary}");
         return ok;
     }

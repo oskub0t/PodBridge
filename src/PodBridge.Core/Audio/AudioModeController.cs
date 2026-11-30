@@ -126,7 +126,7 @@ public sealed class AudioModeController
     {
         var mics = _backend.GetEndpoints()
             .Where(e => e.Flow == Flow.Capture && e.Active && e.Id != r.Mic?.Id &&
-                        !EndpointResolver.BaseDeviceName(e.Name).Equals(r.DeviceName, StringComparison.OrdinalIgnoreCase))
+                        !EndpointResolver.BelongsTo(e.Name, r.DeviceName))
             .ToList();
         return mics.FirstOrDefault(e => e.Id == _savedConsoleCapture)
                ?? mics.FirstOrDefault(e => e.Name.Contains("Microphone", StringComparison.OrdinalIgnoreCase))
