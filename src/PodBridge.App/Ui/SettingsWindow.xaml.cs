@@ -47,6 +47,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _cfg = cfg;
         LoadSettings();
+        InitWalkAway();
 
         ConnectBtn.Click += (_, _) => ConnectToggled?.Invoke();
         LearnBtn.Click += (_, _) => LearnClicked?.Invoke();

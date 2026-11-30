@@ -156,6 +156,7 @@ internal sealed partial class AppController : IDisposable
         _ble.Advertisement += s => _ui.BeginInvoke(() => OnAdvertisement(s));
         _ble.Failed += msg => _ui.BeginInvoke(() => { _bleWarning = msg; Log.Write(msg); RefreshUi(); });
         _ble.StoppedUnexpectedly += why => _ui.BeginInvoke(() => EarLog($"Bluetooth scanning stopped by Windows ({why})"));
+        InitWalkAway();
 
         _media.PlaybackStarted += () => _ui.BeginInvoke(() => OnPcAudioStarted(null));
         CardChrome.UseMaterials = _cfg.UseSystemMaterials;
@@ -202,6 +203,7 @@ internal sealed partial class AppController : IDisposable
 
     private void OnAdvertisement(AirPodsStatus s)
     {
+        WalkAwayOnAdvert(s);
         if (s.ModelId == _cfg.MyModelId)
         {
             // Where does the time go after the case lay closed? First advert after a silence,
@@ -771,6 +773,7 @@ internal sealed partial class AppController : IDisposable
             UpdateAdvanced(now);
             CheckCalls();
             TickCalls(now);
+            WalkAwayTick(now);
             UpdatePerformance(now);
 
             if (_mode.InCallMode && _mode.CallHasAirPodsMic && _endpoints?.Mic is { Active: true } mic &&
@@ -957,6 +960,7 @@ internal sealed partial class AppController : IDisposable
         sb.AppendLine();
         AppendExperimentalDiagnostics(sb);
         sb.AppendLine().AppendLine($"Lid: adverts every ~{_lidCadence.Threshold.TotalMilliseconds / 4:0} ms (closes card after {_lidCadence.Threshold.TotalMilliseconds:0} ms of silence)");
+        sb.AppendLine().AppendLine($"Walk-away lock: {WalkAwayStatus()}");
         sb.AppendLine().AppendLine("Ears, lid and ear-detection actions (newest last):");
         foreach (var line in _earLog) sb.AppendLine("  " + line);
 
