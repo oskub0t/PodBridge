@@ -3,7 +3,8 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+  # No tag trigger: publishing a Release creates its tag too, and two runs attaching the same files
+  # raced (one deleted the zip while the other uploaded it: "HTTP 404", v0.5.2 and v0.5.3).
   pull_request:
   # Publishing a Release on github.com (which creates its tag) builds the exe and attaches it.
   release:
@@ -52,7 +53,7 @@ jobs:
 
       # Both assets: PodBridge 0.4.7 and older update from PodBridge.exe only; newer ones prefer the zip.
       - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

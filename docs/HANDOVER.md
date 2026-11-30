@@ -1,6 +1,6 @@
 # PodBridge handover
 
-State as of **28 Nov 2026, version 0.5.2** (`main`; v0.5.1 published). Read this first when picking the project up.
+State as of **28 Nov 2026, version 0.5.4** (`main`; v0.5.3 published). Read this first when picking the project up.
 `CLAUDE.md` has the short version of the working rules.
 
 ## What it is
@@ -133,10 +133,10 @@ Field captures are kept as unit tests (`FeatureTests.cs`, `LidAndConnectTests.cs
   3. `.github/workflows/build.yml` (on `release: published`) builds on Windows, tests, and attaches
      `PodBridge.exe` and `PodBridge.zip`; installed copies get an update notification within a day.
      ≤0.4.7 updaters only know `PodBridge.exe` (~160 MB), 0.4.8+ download the zip (~65 MB).
-- Latest published Release: **v0.5.1** (30 Nov). The owner moved to 0.5.x: v0.5.0 = code 0.4.10,
-  v0.5.1 = code 0.4.11, both built with the old csproj version inside, so installed copies keep
-  being offered v0.5.1. Since then CI stamps release exes with the tag's version; csproj is
-  0.5.2 so the next release (v0.5.2) ends the loop. The tag decides the version.
+- Latest published Release: **v0.5.3** (30 Nov; v0.5.2 also published, with the AirPods-name bug).
+  CI stamps release exes with the tag's version (the csproj number only labels test builds), so
+  the tag decides the version. Since v0.5.0/v0.5.1 shipped exes still labelled 0.4.10/0.4.11.
+  Only the `release: published` run attaches files; a tag-push trigger used to race it (HTTP 404).
 - `driver.yml` builds the driver on `windows-2022` (compiles cleanly at /W4 /WX; InfVerif fails to
   load on the runner, so the INF is unchecked). Node 20 deprecation warning on actions (harmless).
 - Claude Code cloud sessions: branch pushes work; **tag pushes and release creation are refused
