@@ -102,6 +102,36 @@ public class AudioModeControllerTests
     }
 
     [Fact]
+    public void Call_without_an_airpods_mic_is_reported()
+    {
+        // 0.4.9 field log (30 Nov): Teams call, AirPods connected, but Windows listed only their
+        // stereo "Headphones" endpoint, no "Headset" mic. PodBridge still said "AirPods mic on".
+        var b = new FakeBackend();
+        b.Endpoints.AddRange([
+            new("spk", "Speakers (Realtek(R) Audio)", Flow.Render, true),
+            new("jabra", "Headphones (2- Jabra Evolve2 65)", Flow.Render, false),
+            new("air", "Headphones (Ossian’s AirPods Pro - Find My)", Flow.Render, true),
+            new("array", "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)", Flow.Capture, true),
+            new("realtek", "Microphone (Realtek(R) Audio)", Flow.Capture, false),
+        ]);
+        foreach (var role in Enum.GetValues<Role>())
+        {
+            b.Defaults[(Flow.Render, role)] = "air";
+            b.Defaults[(Flow.Capture, role)] = "array";
+        }
+        var c = new AudioModeController(b, () => new PodBridgeConfig { DeviceName = "Ossian’s AirPods Pro - Find My" }, _ => { });
+
+        Assert.True(c.ApplyCallMode());
+        Assert.False(c.CallHasAirPodsMic);
+        Assert.Equal("array", b.Defaults[(Flow.Capture, Role.Communications)]); // left alone
+
+        var full = Connected();
+        var d = new AudioModeController(full, () => new PodBridgeConfig(), _ => { });
+        d.ApplyCallMode();
+        Assert.True(d.CallHasAirPodsMic);
+    }
+
+    [Fact]
     public void Call_mode_points_everything_at_headset_then_restores()
     {
         var b = Connected();

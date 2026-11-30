@@ -1,6 +1,6 @@
 # PodBridge handover
 
-State as of **28 Nov 2026, version 0.4.9** (`main`, published). Read this first when picking the project up.
+State as of **28 Nov 2026, version 0.4.10** (`main`; v0.4.9 published). Read this first when picking the project up.
 `CLAUDE.md` has the short version of the working rules.
 
 ## What it is
@@ -132,6 +132,13 @@ Field captures are kept as unit tests (`FeatureTests.cs`, `LidAndConnectTests.cs
    Small things seen in the last log: a "Connected" card auto-closes after 4 s even with the lid
    still open (iOS keeps it until the lid closes: owner to decide); Windows sometimes reports an
    advert at -127 dBm, its "no signal reading" placeholder (ignored, below MinRssi).
+1b. **0.4.10** (30 Nov, not yet tested): Teams call where Windows listed only the AirPods' stereo
+   "Headphones" endpoint, no "Headset" mic (hands-free part not connected); PodBridge still said
+   "AirPods mic on". Now it warns instead (`AudioModeController.CallHasAirPodsMic`). Diagnostics
+   show each active mic's level. Fixed: reopening the case 4–30 s after closing it dismissed the
+   new card at once (the "no adverts" clock started from the previous, stale advert).
+   Watch: private memory 179 MB after start (28 Nov) vs 277 MB after ~2 days (30 Nov); ask for
+   another reading before suspecting a leak (cards are new windows each time).
 2. **Memory**: 0.4.6 reported 460 MB working set, 268 MB private, only 6 MB .NET heap, GPU tier 2.
    0.4.8 (uncompressed, no WinForms) measured: **302 MB WS / 186 MB private** (−34 % / −31 %),
    CPU 1.3 % while flipping the lid. Still loaded but probably avoidable: System.Drawing.Common,

@@ -312,7 +312,10 @@ internal sealed class AppController : IDisposable
     {
         _cardCaseModel = caseModel;
         _lidCadence.Reset();
-        if (caseModel is ushort m && _seen.TryGetValue(m, out var first)) _lidCadence.Observe(first.Timestamp);
+        // Start the "no adverts" clock now: the advert that opened the case just arrived. (It used to
+        // start from the previously stored advert, which after a few seconds of closed case was
+        // already older than the threshold, so the card was dismissed as soon as it appeared.)
+        if (caseModel is not null) _lidCadence.Observe(DateTimeOffset.Now);
         if (caseModel is not null) _lidTimer.Start();
         _card?.Close();
         var card = new ConnectCard();
@@ -495,7 +498,15 @@ internal sealed class AppController : IDisposable
         if (_connected)
         {
             _mode.ApplyCallMode();
-            Hud.Show("Call mode", $"AirPods mic on for {FriendlyApp(app)}");
+            if (_mode.CallHasAirPodsMic) Hud.Show("Call mode", $"AirPods mic on for {FriendlyApp(app)}");
+            else
+            {
+                Log.Write("Call mode: Windows offers no AirPods microphone");
+                Hud.Show("No AirPods microphone",
+                    $"Windows isn't offering the AirPods mic right now, so {FriendlyApp(app)} uses this PC's mic. " +
+                    "Try reconnecting the AirPods to get it back.",
+                    HudKind.Warning, 10);
+            }
         }
         else if (!OnPcAudioStarted($"{FriendlyApp(app)} is using a microphone. Use your AirPods for this call?")
                  && !_presence.IsStale(DateTimeOffset.Now))
@@ -847,7 +858,9 @@ internal sealed class AppController : IDisposable
 
         sb.AppendLine().AppendLine("Audio endpoints:");
         foreach (var e in _audio.GetEndpoints())
-            sb.AppendLine($"  [{e.Flow}] {(e.Active ? "active " : "offline")}  {e.Name}");
+            sb.AppendLine($"  [{e.Flow}] {(e.Active ? "active " : "offline")}  {e.Name}" +
+                // Mics: the level right now (only moves while some app is recording).
+                (e.Flow == Flow.Capture && e.Active && _audio.GetPeak(e.Id) is float p ? $"   level {p:0.00}" : ""));
 
         sb.AppendLine().AppendLine("Defaults:");
         var names = _audio.GetEndpoints().ToDictionary(e => e.Id, e => e.Name);

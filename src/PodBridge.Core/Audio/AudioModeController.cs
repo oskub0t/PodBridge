@@ -31,6 +31,11 @@ public sealed class AudioModeController
 
     public bool InCallMode => _inCallMode;
 
+    /// <summary>The last call mode found an AirPods mic to switch to. False when Windows only
+    /// offers the AirPods' stereo "Headphones" endpoint (their hands-free part didn't connect):
+    /// the call then uses another mic, and the user must be told (0.4.9 field log).</summary>
+    public bool CallHasAirPodsMic { get; private set; }
+
     public ResolvedEndpoints? Resolve() => EndpointResolver.Resolve(_backend.GetEndpoints(), _config());
 
     /// <returns>False if the AirPods aren't connected (nothing to switch to).</returns>
@@ -85,6 +90,7 @@ public sealed class AudioModeController
             Set(mic, role);
         }
         _inCallMode = true;
+        CallHasAirPodsMic = mic is not null;
         _log($"Call mode → out: {output?.Name ?? "?"}, mic: {mic?.Name ?? "none found"}");
         return true;
     }
