@@ -167,6 +167,7 @@ internal sealed partial class AppController : IDisposable
         _tray.SettingsRequested += OpenSettings;
         _timer.Tick += (_, _) => Tick();
         _lidTimer.Tick += (_, _) => CheckLid();
+        InitExperimental();
     }
 
     /// <summary>
@@ -211,6 +212,7 @@ internal sealed partial class AppController : IDisposable
             _myModelLastHeard = s.Timestamp;
         }
         if (s.ModelId == _cardCaseModel) _lidCadence.Observe(s.Timestamp);
+        FeedFinder(s);
         HandleLid(s);
         if (s.Rssi >= -85)
         {
@@ -769,6 +771,7 @@ internal sealed partial class AppController : IDisposable
                 UpdatePolicy.ShouldCheck(_cfg.CheckForUpdates, _cfg.LastUpdateCheck, now))
                 _ = CheckForUpdatesAsync(manual: false);
             KeepScanning(now);
+            UpdateExperimental(now);
             UpdateConnection();
             HealMic(now);
             UpdateAdvanced(now);
@@ -903,6 +906,7 @@ internal sealed partial class AppController : IDisposable
             "https://github.com/oskub0t/PodBridge/blob/main/docs/advanced-features.md") { UseShellExecute = true });
         w.NoiseModeChosen += m => _ = SendAap(a => a.SetNoiseModeAsync(m));
         w.ConversationAwarenessChosen += on => _ = SendAap(a => a.SetConversationAwarenessAsync(on));
+        WireExperimental(w);
         _settings = w;
         RefreshUi();
         w.Show();
@@ -955,6 +959,8 @@ internal sealed partial class AppController : IDisposable
 
         sb.AppendLine().AppendLine($"Advanced features: enabled={_cfg.AdvancedFeatures} driver installed={_driverInstalled} " +
                                    $"session={(_aap is null ? "none" : $"open, mode={_aap.NoiseMode}, CA={_aap.ConversationAwareness}")}");
+        sb.AppendLine();
+        AppendExperimentalDiagnostics(sb);
         sb.AppendLine().AppendLine($"Lid: adverts every ~{_lidCadence.Threshold.TotalMilliseconds / 4:0} ms (closes card after {_lidCadence.Threshold.TotalMilliseconds:0} ms of silence)");
         sb.AppendLine().AppendLine("Ears, lid and ear-detection actions (newest last):");
         foreach (var line in _earLog) sb.AppendLine("  " + line);
@@ -1149,6 +1155,7 @@ internal sealed partial class AppController : IDisposable
         _timer.Stop();
         _lidTimer.Stop();
         StopAap();
+        DisposeExperimental();
         _ble.Dispose();
         _micWatcher?.Dispose();
         _tray.Dispose();

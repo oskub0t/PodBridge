@@ -20,7 +20,7 @@ internal sealed class TrayIcon : IDisposable
 {
     private const int IconId = 1;
     private const int CallbackMessage = 0x8000 + 1; // WM_APP + 1
-    private const int MenuSettings = 1, MenuQuit = 2;
+    private const int MenuSettings = 1, MenuQuit = 2, MenuFindPods = 3;
 
     private readonly HwndSource _window;
     private readonly int _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
@@ -33,6 +33,10 @@ internal sealed class TrayIcon : IDisposable
     public event Action? Clicked;
     public event Action? QuitRequested;
     public event Action? SettingsRequested;
+    public event Action? FindPodsRequested;
+
+    /// <summary>Show "Find My AirPods…" in the menu (experimental, only when turned on in Settings).</summary>
+    public bool ShowFindPods { get; set; }
 
     public TrayIcon()
     {
@@ -138,6 +142,7 @@ internal sealed class TrayIcon : IDisposable
         try
         {
             AppendMenu(menu, MF_STRING, MenuSettings, "AirPods Settings…");
+            if (ShowFindPods) AppendMenu(menu, MF_STRING, MenuFindPods, "Find My AirPods…");
             AppendMenu(menu, MF_SEPARATOR, 0, null);
             AppendMenu(menu, MF_STRING, MenuQuit, "Quit");
             // Documented tray-menu dance: foreground first so the menu closes when you click away.
@@ -146,6 +151,7 @@ internal sealed class TrayIcon : IDisposable
                 x, y, _window.Handle, IntPtr.Zero);
             PostMessage(_window.Handle, 0, IntPtr.Zero, IntPtr.Zero); // WM_NULL
             if (chosen == MenuSettings) SettingsRequested?.Invoke();
+            else if (chosen == MenuFindPods) FindPodsRequested?.Invoke();
             else if (chosen == MenuQuit) QuitRequested?.Invoke();
         }
         finally { DestroyMenu(menu); }

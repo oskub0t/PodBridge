@@ -230,6 +230,34 @@
                 </StackPanel>
             </Border>
 
+            <!-- Experimental: off by default, no admin -->
+            <TextBlock Style="{StaticResource Header}" Text="EXPERIMENTAL"/>
+            <Border Style="{StaticResource Group}">
+                <StackPanel>
+                    <CheckBox x:Name="ClickerSw" Style="{StaticResource Switch}" Content="Slide clicker"/>
+                    <TextBlock Style="{StaticResource RowNote}"
+                               Text="In a PowerPoint slide show, press a stem once or twice for the next slide, three times to go back."/>
+                    <Rectangle Style="{StaticResource Divider}"/>
+                    <Grid Margin="10,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Test stem press"/>
+                        <Button x:Name="StemTestBtn" Grid.Column="1" Content="Start Test" Padding="12,4"
+                                AutomationProperties.HelpText="Listens for 30 seconds and shows how a stem press reaches PodBridge"/>
+                    </Grid>
+                    <TextBlock x:Name="StemTestText" Style="{StaticResource RowNote}" AutomationProperties.LiveSetting="Polite"
+                               Text="Shows whether Windows passes your AirPods' presses to PodBridge. Wear them, connected to this PC."/>
+                    <Rectangle Style="{StaticResource Divider}"/>
+                    <CheckBox x:Name="FindPodsSw" Style="{StaticResource Switch}" Content="Find My AirPods"/>
+                    <TextBlock Style="{StaticResource RowNote}"
+                               Text="A warmer/colder meter for each AirPod, also in the tray menu. Pods in a closed case can't be found."/>
+                    <Button x:Name="FindPodsBtn" Style="{StaticResource TextButton}" HorizontalAlignment="Left"
+                            Margin="2,0,0,6" Content="Find My AirPods…"/>
+                </StackPanel>
+            </Border>
+
             <!-- What the AirPods do on their own -->
             <TextBlock Style="{StaticResource Header}" Text="ON YOUR AIRPODS"/>
             <Border Style="{StaticResource Group}" Padding="10,8">

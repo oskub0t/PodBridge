@@ -1,0 +1,71 @@
+<Window x:Class="PodBridge.App.Ui.FindPodsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Find My AirPods" Icon="/PodBridge;component/Assets/PodBridge.ico" Width="500"
+        SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        FontFamily="{StaticResource TextFont}" UseLayoutRounding="True">
+    <Window.Resources>
+        <!-- A calm, thick meter. Still a ProgressBar, so screen readers get its value. -->
+        <Style x:Key="Meter" TargetType="ProgressBar">
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" CornerRadius="5" Background="{DynamicResource TrackBrush}"/>
+                            <Border x:Name="PART_Indicator" CornerRadius="5" HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PodName" TargetType="TextBlock" BasedOn="{StaticResource SectionHeader}">
+            <Setter Property="Margin" Value="0"/>
+        </Style>
+        <Style x:Key="PodState" TargetType="TextBlock" BasedOn="{StaticResource Title}">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+        <Style x:Key="PodDetail" TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="MinHeight" Value="32"/>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="28,22,28,26">
+        <TextBlock Style="{StaticResource Title}" Text="Find My AirPods"/>
+        <TextBlock x:Name="IntroText" Style="{StaticResource Secondary}" Margin="0,4,0,18"
+                   Text="Walk around slowly with this PC. The fuller the bar, the closer that AirPod is."/>
+
+        <UniformGrid Columns="2">
+            <Border Style="{StaticResource Group}" Margin="0,0,6,0" Padding="16,14,16,10">
+                <StackPanel AutomationProperties.Name="Left AirPod">
+                    <TextBlock Style="{StaticResource PodName}" Text="LEFT"/>
+                    <TextBlock x:Name="LeftState" Style="{StaticResource PodState}" Text="Not heard"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <ProgressBar x:Name="LeftMeter" Style="{StaticResource Meter}" Margin="0,12,0,10"
+                                 AutomationProperties.Name="Left AirPod closeness"/>
+                    <TextBlock x:Name="LeftDetail" Style="{StaticResource PodDetail}" Text="Waiting for a signal…"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Group}" Margin="6,0,0,0" Padding="16,14,16,10">
+                <StackPanel AutomationProperties.Name="Right AirPod">
+                    <TextBlock Style="{StaticResource PodName}" Text="RIGHT"/>
+                    <TextBlock x:Name="RightState" Style="{StaticResource PodState}" Text="Not heard"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <ProgressBar x:Name="RightMeter" Style="{StaticResource Meter}" Margin="0,12,0,10"
+                                 AutomationProperties.Name="Right AirPod closeness"/>
+                    <TextBlock x:Name="RightDetail" Style="{StaticResource PodDetail}" Text="Waiting for a signal…"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <TextBlock Style="{StaticResource Secondary}" FontSize="12" Margin="2,16,0,0"
+                   Text="AirPods in a closed case don't send a signal: open the case if one might be inside. The meter follows each AirPod's Bluetooth signal, so it's a rough guide; walls and your body weaken it."/>
+    </StackPanel>
+</Window>
