@@ -10,7 +10,8 @@ Start with `docs/HANDOVER.md` (status, AirPods protocol findings, release flow, 
   Turn every field capture from the owner's diagnostics into a test.
 - Build and test: `dotnet test`. The WPF app builds on Linux but only runs on Windows: say so
   when something is untested on hardware.
-- Release: bump `<Version>` in `src/PodBridge.App/PodBridge.App.csproj`, commit, push. CI builds
+- Release: bump `<Version>` in `src/PodBridge.App/PodBridge.App.csproj` to the version the owner
+  will tag (0.5.x since 30 Nov; CI stamps release exes with the tag's version anyway), commit, push. CI builds
   the exe (uncompressed single file; compression cost ~100+ MB of RAM) and uploads it as a run
   artifact for testing. The owner publishes the GitHub Release (tag pushes are refused from cloud
   sessions); CI then attaches `PodBridge.exe` (needed by ≤0.4.7 updaters) and `PodBridge.zip`.
