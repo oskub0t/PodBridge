@@ -58,6 +58,15 @@ public sealed class PodBridgeConfig
     /// </summary>
     public bool AdvancedFeatures { get; set; }
 
+    /// <summary>
+    /// Lock this PC when you walk away wearing your AirPods (opt-in). Rules and guards: see
+    /// <see cref="Features.WalkAwayLock"/>.
+    /// </summary>
+    public bool WalkAwayLock { get; set; }
+
+    /// <summary>Seconds without your AirPods nearby before the walk-away lock locks (10–600).</summary>
+    public int WalkAwayLockSeconds { get; set; } = 30;
+
     /// <summary>Windows 11 Acrylic/Mica behind cards. Turn off if your PC renders them oddly.</summary>
     public bool UseSystemMaterials { get; set; } = true;
 

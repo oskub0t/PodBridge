@@ -121,6 +121,26 @@
                 </StackPanel>
             </Border>
 
+            <!-- Walk-away lock: opt-in, self-contained (code in SettingsWindow.WalkAway.cs) -->
+            <TextBlock Style="{StaticResource Header}" Text="SECURITY"/>
+            <Border Style="{StaticResource Group}">
+                <StackPanel>
+                    <CheckBox x:Name="WalkAwaySw" Style="{StaticResource Switch}" Content="Lock this PC when I walk away wearing my AirPods"/>
+                    <TextBlock Style="{StaticResource RowNote}"
+                               Text="When they're connected to this PC and in your ears. Never when they're in the case, while you're using the PC, or during a call."/>
+                    <Rectangle Style="{StaticResource Divider}"/>
+                    <Grid Margin="10,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Lock after they're out of range for"/>
+                        <ComboBox x:Name="WalkAwayDelayCombo" Grid.Column="1" MinWidth="150"
+                                  AutomationProperties.Name="Lock after they're out of range for"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- Notifications + general -->
             <TextBlock Style="{StaticResource Header}" Text="GENERAL"/>
             <Border Style="{StaticResource Group}">
