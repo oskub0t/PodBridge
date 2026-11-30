@@ -419,6 +419,7 @@ internal sealed class AppController : IDisposable
         if (now)
         {
             Log.Write("AirPods connected");
+            if (_endpoints?.Mic is null) TryRestoreMic(quiet: true); // its mic can also just be a moment late
             _connectRequestedAt = null;
             bool call = _manualCallMode || (_cfg.AutoCallMode && _calls.InCall);
             bool inCase = _cfg.EarDetection && !call && _ear.InEarCount == 0 && !_presence.IsStale(DateTimeOffset.Now);
@@ -446,6 +447,25 @@ internal sealed class AppController : IDisposable
             StopAap();
             _windowsBattery = null;
         }
+    }
+
+    /// <summary>
+    /// The AirPods are connected but Windows offers no AirPods mic. If Windows has it disabled
+    /// (rather than gone), turn it back on: no admin needed, and it saves re-pairing.
+    /// </summary>
+    private void TryRestoreMic(bool quiet = false)
+    {
+        var ids = HiddenMic.DisabledAirPodsEndpoints(_audio.GetEndpointsAnyState(), _endpoints?.DeviceName ?? _cfg.DeviceName);
+        if (ids.Count == 0)
+        {
+            if (!quiet) EarLog("no AirPods mic in Windows (not disabled either: see 'AirPods endpoints in any state')");
+            return;
+        }
+        bool ok = ids.Select(_audio.EnableEndpoint).ToList().All(hr => hr == 0);
+        _endpoints = _mode.Resolve();
+        EarLog(ok && _endpoints?.Mic is not null
+            ? "AirPods mic was disabled in Windows → turned back on"
+            : "AirPods mic is disabled in Windows and turning it on didn't work");
     }
 
     private bool RecentlyDisconnected => DateTimeOffset.Now - _manualDisconnectAt < ManualDisconnectGrace;
@@ -497,6 +517,7 @@ internal sealed class AppController : IDisposable
 
         if (_connected)
         {
+            if (_mode.Resolve()?.Mic is null) TryRestoreMic();
             _mode.ApplyCallMode();
             if (_mode.CallHasAirPodsMic) Hud.Show("Call mode", $"AirPods mic on for {FriendlyApp(app)}");
             else
@@ -861,6 +882,14 @@ internal sealed class AppController : IDisposable
             sb.AppendLine($"  [{e.Flow}] {(e.Active ? "active " : "offline")}  {e.Name}" +
                 // Mics: the level right now (only moves while some app is recording).
                 (e.Flow == Flow.Capture && e.Active && _audio.GetPeak(e.Id) is float p ? $"   level {p:0.00}" : ""));
+
+        // Endpoints Windows hides from the list above (disabled, or "not present" = gone from the
+        // driver): tells a disabled AirPods mic, which PodBridge can turn back on, from a missing one.
+        sb.AppendLine().AppendLine("AirPods endpoints in any state:");
+        foreach (var e in _audio.GetEndpointsAnyState()
+                     .Where(e => e.Name.Contains("AirPods", StringComparison.OrdinalIgnoreCase) ||
+                                 (_cfg.DeviceName is { } dn && e.Name.Contains(dn, StringComparison.OrdinalIgnoreCase))))
+            sb.AppendLine($"  [{e.Flow}] {e.State,-11}  {e.Name}");
 
         sb.AppendLine().AppendLine("Defaults:");
         var names = _audio.GetEndpoints().ToDictionary(e => e.Id, e => e.Name);

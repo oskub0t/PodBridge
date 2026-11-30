@@ -31,6 +31,48 @@ internal sealed class WindowsAudio : IAudioBackend, IMicLevelSource
         }
     }
 
+    /// <summary>Every endpoint in every state (also disabled and "not present"), for diagnostics
+    /// and for finding a microphone Windows has hidden.</summary>
+    public IReadOnlyList<(string Id, string Name, Flow Flow, string State)> GetEndpointsAnyState()
+    {
+        var list = new List<(string, string, Flow, string)>();
+        foreach (var (df, flow) in new[] { (EDataFlow.eRender, Flow.Render), (EDataFlow.eCapture, Flow.Capture) })
+        {
+            if (_enumerator.EnumAudioEndpoints(df, DeviceState.All, out var col) != 0) continue;
+            col.GetCount(out var n);
+            for (uint i = 0; i < n; i++)
+            {
+                if (col.Item(i, out var dev) != 0) continue;
+                dev.GetId(out var id);
+                dev.GetState(out var state);
+                string name = state == DeviceState.NotPresent ? FriendlyNameSafe(dev) ?? id : FriendlyName(dev) ?? id;
+                list.Add((id, name, flow, state switch
+                {
+                    DeviceState.Active => "active",
+                    DeviceState.Disabled => "DISABLED",
+                    DeviceState.NotPresent => "not present",
+                    DeviceState.Unplugged => "unplugged",
+                    _ => $"state {state}",
+                }));
+            }
+        }
+        return list;
+    }
+
+    private static string? FriendlyNameSafe(IMMDevice dev)
+    {
+        try { return FriendlyName(dev); } catch (COMException) { return null; }
+    }
+
+    /// <summary>Turns a disabled endpoint back on (Sound settings → "Allow"). Returns the HRESULT.</summary>
+    public int EnableEndpoint(string endpointId)
+    {
+        var policy = (IPolicyConfig)new CPolicyConfigClient();
+        int hr = policy.SetEndpointVisibility(endpointId, 1);
+        Log.Write($"Enable endpoint {endpointId}: 0x{hr:X8}");
+        return hr;
+    }
+
     private static string? FriendlyName(IMMDevice dev)
     {
         if (dev.OpenPropertyStore(0 /*STGM_READ*/, out var store) != 0) return null;

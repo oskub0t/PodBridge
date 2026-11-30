@@ -213,3 +213,21 @@ public class DefaultMicTests
         Assert.Equal("airmic", b.Defaults[(Flow.Capture, Role.Console)]);
     }
 }
+
+public class HiddenMicTests
+{
+    [Fact]
+    public void Finds_only_this_devices_disabled_endpoints()
+    {
+        (string, string, Flow, string)[] all =
+        [
+            ("air", "Headphones (Ossian’s AirPods Pro - Find My)", Flow.Render, "active"),
+            ("mic", "Headset (Ossian’s AirPods Pro - Find My)", Flow.Capture, "DISABLED"),
+            ("old", "Headset (Ossian’s AirPods Pro - Find My)", Flow.Capture, "not present"),
+            ("jabra", "Headset (2- Jabra Evolve2 65)", Flow.Capture, "DISABLED"),
+            ("array", "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)", Flow.Capture, "active"),
+        ];
+        Assert.Equal(["mic"], HiddenMic.DisabledAirPodsEndpoints(all, "Ossian’s AirPods Pro - Find My"));
+        Assert.Empty(HiddenMic.DisabledAirPodsEndpoints(all, null));
+    }
+}

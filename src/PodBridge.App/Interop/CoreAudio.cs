@@ -161,5 +161,5 @@ internal interface IPolicyConfig
     [PreserveSig] int GetPropertyValue(IntPtr a, IntPtr b, IntPtr c);
     [PreserveSig] int SetPropertyValue(IntPtr a, IntPtr b, IntPtr c);
     [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string deviceId, ERole role);
-    [PreserveSig] int SetEndpointVisibility(IntPtr a, int b);
+    [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string deviceId, int visible);
 }
