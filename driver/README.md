@@ -52,7 +52,7 @@ Reboot (a "Test Mode" watermark appears). Then, in an admin prompt in the build 
 ```bat
 pnputil /add-driver podbridgeaap.inf /install
 ```
-Turn the AirPods off and on (or re-pair), then in PodBridge: *Settings → Advanced features →
+Turn the AirPods off and on (or re-pair), then in PodBridge: *Settings → More → Advanced features →
 Use advanced features*.
 
 **Removing it:**

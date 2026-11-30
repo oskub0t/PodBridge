@@ -1,7 +1,7 @@
 namespace PodBridge.Core.Features;
 
 /// <summary>
-/// Settings → "Test stem press": listens for a while and says through which channel the AirPods'
+/// Settings → More → Experimental → "Test stem press": listens for a while and says through which channel the AirPods'
 /// presses reached PodBridge, if any. That tells us which detection path works on a given PC.
 /// </summary>
 public sealed class StemPressTest
@@ -63,7 +63,7 @@ public sealed class StemPressTest
             return running
                 ? $"Listening… press a stem on your AirPods now ({Math.Max(1, (int)Math.Ceiling((until - now).TotalSeconds))} s left)."
                 : "Nothing reached PodBridge. Windows may pass AirPods presses only to the app that's playing, " +
-                  "so the clicker can't work on this PC yet. Copy Diagnostics and send it to us.";
+                  "so the clicker can't work on this PC yet. Use Settings → Help → Copy diagnostics and send it to us.";
 
         string last = $"Last press: {Name(_lastCommand)}, received as {Channels(_lastChannels)}.";
         string count = _presses == 1 ? "1 press" : $"{_presses} presses";

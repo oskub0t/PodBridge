@@ -24,6 +24,10 @@ https://github.com/oskub0t/PodBridge
 | Teams/Zoom call mode and back to stereo | mic-usage registry (watched with RegNotifyChangeKeyValue) | built; call flow not re-verified recently |
 | Laptop mic as everyday default outside calls | `LaptopMicOutsideCalls` | built |
 | Silent-mic warning in calls | peak meter on AirPods capture endpoint | built, untested |
+| High-quality calls (*Microphone in calls: This PC*) | `CallMic = ThisPc`: AirPods stay on stereo "Headphones" for every role, the PC's mic records (`AudioModeController`); off by default | built, untested on hardware |
+| Mic repair (AirPods connected without their mic) | `Audio/MicRepair`: quiet moment → KS disconnect → reconnect → check mic; once per connection, every step in the timeline; skipped with high-quality calls | built, untested on hardware |
+| Quality guard (an app holding the AirPods mic outside calls) | `Audio/QualityGuard`: names the non-call app once per app per hour; diagnostics list every session on the AirPods mic | built, untested on hardware |
+| Walk-away lock (opt-in): lock Windows when you leave wearing them | `Features/WalkAwayLock` (armed only when worn ≥60 s and connected to this PC; delay 10 s–2 min; input, call, sleep and scanner-stall guards) + `LockWorkStation`; Settings → Security | built, untested on hardware |
 | Move to This PC (worn elsewhere + PC plays) | SwitchAdvisor + notification | built, untested |
 | Low battery alerts | `LowBatteryMonitor` | built |
 | Battery history, "About 2 h 10 min left", 24 h chart | `Battery/BatteryHistory` (week, `battery-history.json`), `BatteryEstimator` (drain per pod from step-to-step timing, hidden until 2 measured steps), `BatteryChart`; UI `Ui/BatteryInsights` + `BatteryChartView` (preview: `docs/design/battery-chart-*.png`) | built, untested on hardware |
@@ -31,14 +35,37 @@ https://github.com/oskub0t/PodBridge
 | Install for this user, Start menu, Settings → Apps, uninstall | `Installer.cs` (HKCU only) | installed copy confirmed running |
 | Update check (daily, GitHub Releases) + one-click update | `Updater.cs`, `ReleaseInfo` | release flow confirmed for v0.4.1 |
 | Apple-only Bluetooth filter | `BluetoothFilter` config, on by default | perf figures look fine (11.6 adverts/s, AirPods every ~172 ms, CPU 0.8 %) |
-| Fluent/Mica Settings window, Acrylic cards, dark mode, focus ring, screen-reader labels | WPF Fluent theme + DWM | confirmed visually earlier |
-| *Experimental, off by default:* slide clicker (stem press → → / ← in a PowerPoint slide show or presenter view) | media keys via `WH_KEYBOARD_LL` (own thread, swallowed only while a slide show is in front) + unhandled `WM_APPCOMMAND` via shell hook; `PresentationClicker`, `StemPressTest`; Settings → Experimental → Test stem press | built, untested: unknown which channel (if any) AVRCP presses use; every press is in the timeline |
+| Fluent/Mica Settings window, Acrylic cards, dark mode, focus ring, screen-reader labels | WPF Fluent theme + DWM | confirmed visually earlier; reorganised layout (30 Nov, "More" disclosures) untested on hardware |
+| *Experimental, off by default:* slide clicker (stem press → → / ← in a PowerPoint slide show or presenter view) | media keys via `WH_KEYBOARD_LL` (own thread, swallowed only while a slide show is in front) + unhandled `WM_APPCOMMAND` via shell hook; `PresentationClicker`, `StemPressTest`; Settings → More → Experimental → Test stem press | built, untested: unknown which channel (if any) AVRCP presses use; every press is in the timeline |
 | *Experimental, off by default:* Find My AirPods (warmer/colder meter per pod) | advert RSSI per pod (status bit 0x20), median-of-3 + 2 s / 6 s EMAs, −90…−40 dBm; `PodFinder`, `FindPodsWindow`, tray menu | built, untested |
+
+## Settings window structure (since 30 Nov; preview `docs/design/settings-*.png`)
+
+One scrolling page, modelled on the AirPods pane in macOS System Settings:
+
+1. **Hero**: artwork, name, state, Connect/Disconnect.
+2. **Battery**: rings, time left, 24-hour chart (`BatteryRow` + `BatteryInsights`).
+3. *(no header)* everyday options: show battery when you open the case, automatic ear detection,
+   connect automatically, move to this PC.
+4. **Calls**: switch to call audio automatically, microphone in calls (AirPods / This PC), silent-mic warning.
+5. **Security**: walk-away lock + delay (`SettingsWindow.WalkAway.cs`).
+6. **Notifications**: low battery alerts, Windows notification settings.
+7. **PodBridge**: update check, update status/Check now/Update, install/uninstall, open at login.
+8. **More**, collapsed disclosures (`Disclosure` Expander style in the XAML): Sound quality (this PC's
+   mic outside calls), Appearance (translucent cards, 3D artwork), Controls on your AirPods,
+   Advanced features (driver), Experimental (slide clicker, stem press test, Find My AirPods).
+9. **About** (version, model, Bluetooth name, artwork credit) and **Help** (set up different AirPods,
+   Bluetooth settings, Copy diagnostics): always visible, so recovery never needs a disclosure.
+
+Text is sentence case; capitals only for names (AirPods, PodBridge, Windows, GitHub, Find My,
+Conversation Awareness). No HFP/A2DP in the UI. A new option goes in the group where people would
+look for it; if it's technical or rarely changed, into a disclosure under More. Update
+`docs/design/settings.html` with it and re-render (`node docs/design/render.js`).
 
 ## Architecture
 
 ```
-src/PodBridge.Core      platform-free logic, all unit-tested (151 tests)
+src/PodBridge.Core      platform-free logic, all unit-tested (315 tests)
   Ble/       ProximityPairingParser, AirPodsModels, PresenceTracker, LidTracker, AdvertCadence,
              ModelSightings, BatteryMemory
   Features/  EarDetection, EarStateMerger, AutoConnect, LowBatteryMonitor, SwitchAdvisor

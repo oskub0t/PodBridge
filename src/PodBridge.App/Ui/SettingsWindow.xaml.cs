@@ -13,18 +13,24 @@ public sealed record DeviceInfo(
     string Title, ushort? ModelId, string? BluetoothName, bool Connected, bool InCallMode,
     BatteryView? Battery, bool Nearby, int? WindowsBattery);
 
-/// <summary>
-/// The main window, modelled on the AirPods pane in macOS System Settings: hero, battery, then
-/// grouped settings in plain language. It uses WPF's Windows 11 (Fluent) theme, so the title bar,
-/// Mica background, scroll bars, combo box and buttons are native Windows controls. That matches how
-/// Apple's own Windows apps look.
-/// </summary>
-/// <param name="DriverInstalled">The optional PodBridge driver is on this PC.</param>
-/// <param name="Active">A control session with the AirPods is open right now.</param>
 public sealed record AppState(string Version, bool Installed, string? UpdateAvailable, bool UpdateBusy, string UpdateStatus);
 
+/// <param name="DriverInstalled">The optional PodBridge driver is on this PC.</param>
+/// <param name="Active">A control session with the AirPods is open right now.</param>
 public sealed record AdvancedState(bool DriverInstalled, bool Enabled, bool Active, NoiseMode? NoiseMode, bool? ConversationAwareness);
 
+/// <summary>
+/// The main window, modelled on the AirPods pane in macOS System Settings. One calm, scrolling page:
+/// hero (artwork, name, state, one action), battery (rings, time left, 24-hour chart), then the
+/// options people actually change (case card, ear detection, connecting, calls, walk-away lock,
+/// notifications, updates). Rarely changed or technical things sit in a "More" group of collapsed
+/// disclosures (sound quality, appearance, stem controls, advanced features, experimental). About
+/// and Help (set up different AirPods, Bluetooth settings, Copy diagnostics) stay visible, so
+/// nothing needed to recover from a problem is ever hidden. Plain sentence-case labels; one-line
+/// notes only where they prevent a surprise. It uses WPF's Windows 11 (Fluent) theme, so the title
+/// bar, Mica background, scroll bars, combo boxes and buttons are native Windows controls, which
+/// matches how Apple's own Windows apps look. Design preview: docs/design/settings-*.png.
+/// </summary>
 public partial class SettingsWindow : Window
 {
     private static readonly SwitchPolicy[] PolicyOrder = [SwitchPolicy.Automatically, SwitchPolicy.Ask, SwitchPolicy.Never];
@@ -56,7 +62,7 @@ public partial class SettingsWindow : Window
             DiagnosticsClicked?.Invoke();
             DiagBtn.Content = "Copied ✓";
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.6) };
-            t.Tick += (_, _) => { t.Stop(); DiagBtn.Content = "Copy Diagnostics"; };
+            t.Tick += (_, _) => { t.Stop(); DiagBtn.Content = "Copy diagnostics"; };
             t.Start();
         };
         BtSettingsBtn.Click += (_, _) => BluetoothSettingsClicked?.Invoke();
@@ -156,6 +162,14 @@ public partial class SettingsWindow : Window
         BtNameText.Text = d.BluetoothName ?? "–";
     }
 
+    /// <summary>An opened disclosure near the bottom would open off-screen: scroll it into view.</summary>
+    private void OnDisclosureExpanded(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource != sender) return; // an Expanded bubbling up from a nested control
+        var group = (FrameworkElement)sender;
+        group.Dispatcher.BeginInvoke(() => group.BringIntoView(), DispatcherPriority.Loaded);
+    }
+
     public void ApplyBatteryInsights(BatteryInsightsState s) => BatteryInsights.Apply(s);
 
     private void ApplyArtwork()
@@ -178,13 +192,13 @@ public partial class SettingsWindow : Window
         InstallNote.Text = a.Installed
             ? "In Start and Settings → Apps. Updates install with one click."
             : "Adds PodBridge to Start and Settings → Apps, and enables one-click updates. No administrator rights needed.";
-        InstallBtn.Content = a.Installed ? "Uninstall…" : "Install for This User";
+        InstallBtn.Content = a.Installed ? "Uninstall…" : "Install for this user";
     }
 
     /// <summary>Stem press test result (experimental). Screen readers hear it when it changes.</summary>
     public void ApplyStemPressTest(string status, bool running)
     {
-        StemTestBtn.Content = running ? "Listening…" : "Start Test";
+        StemTestBtn.Content = running ? "Listening…" : "Start test";
         StemTestBtn.IsEnabled = !running;
         if (StemTestText.Text == status) return;
         StemTestText.Text = status;

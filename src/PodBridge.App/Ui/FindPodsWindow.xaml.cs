@@ -32,7 +32,7 @@ public partial class FindPodsWindow : Window
         _left = new PodView("Left", LeftState, LeftMeter, LeftDetail);
         _right = new PodView("Right", RightState, RightMeter, RightDetail);
         if (!learned)
-            IntroText.Text = "Set up your AirPods first (Settings → Set Up Different AirPods…), so PodBridge knows which ones are yours.";
+            IntroText.Text = "Set up your AirPods first (Settings → Help → Set up different AirPods…), so PodBridge knows which ones are yours.";
 
         _timer.Tick += (_, _) => Refresh();
         Loaded += (_, _) => { Refresh(); _timer.Start(); };

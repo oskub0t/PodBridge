@@ -7,7 +7,7 @@ using PodBridge.Core.Features;
 namespace PodBridge.App;
 
 /// <summary>
-/// Experimental features, both off by default (Settings → Experimental):
+/// Experimental features, both off by default (Settings → More → Experimental):
 ///
 ///   Slide clicker: while a slide show is in front, a stem press (media command over Bluetooth
 ///   AVRCP) becomes → / ←. Which channel Windows delivers those presses through is still unknown,

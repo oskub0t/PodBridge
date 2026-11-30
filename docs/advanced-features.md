@@ -28,7 +28,7 @@ planned.
 
 1. **Install the driver**: a separate download and installer, never bundled into `PodBridge.exe`.
    Windows shows a UAC prompt. The installer states plainly that it installs a kernel driver.
-2. **Turn it on** in *Settings → Advanced features → Use advanced features*. Off by default, even
+2. **Turn it on** in *Settings → More → Advanced features → Use advanced features*. Off by default, even
    with the driver installed.
 
 The Settings section is labelled **"Requires administrator · Off by default"** and explains:

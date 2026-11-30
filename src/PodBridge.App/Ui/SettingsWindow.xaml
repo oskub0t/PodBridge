@@ -5,14 +5,26 @@
         Title="AirPods" Icon="/PodBridge;component/Assets/PodBridge.ico" Width="620" Height="800" MinWidth="500" MinHeight="480"
         WindowStartupLocation="CenterScreen" FontFamily="{StaticResource TextFont}"
         UseLayoutRounding="True">
+    <!-- Layout (design preview: docs/design/settings.html → settings-*.png; keep the two in step):
+         hero → battery → everyday options (no header) → Calls → Security → Notifications → PodBridge
+         → More (collapsed: sound, appearance, stem controls, advanced, experimental) → About → Help.
+         Every row is one of three shapes: a Switch, a label + control Grid (Row), or a note under
+         either (RowNote). Text is sentence case; capitals only for names (AirPods, PodBridge,
+         Windows, GitHub, Find My, Conversation Awareness). -->
     <Window.Resources>
         <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
         <Style x:Key="RowLabel" TargetType="TextBlock" BasedOn="{StaticResource Body}">
             <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
         </Style>
         <Style x:Key="RowNote" TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Margin" Value="10,0,10,10"/>
+        </Style>
+        <!-- Label + control row: the control sits in the Auto column, right-aligned. -->
+        <Style x:Key="Row" TargetType="Grid">
+            <Setter Property="Margin" Value="10,6"/>
+            <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style x:Key="Icon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
@@ -26,8 +38,91 @@
             <Setter Property="Fill" Value="{DynamicResource SeparatorBrush}"/>
             <Setter Property="Margin" Value="10,0"/>
         </Style>
-        <Style x:Key="Header" TargetType="TextBlock" BasedOn="{StaticResource SectionHeader}">
+        <!-- Group title, macOS System Settings style: sentence case, semibold, label colour.
+             Screen readers can jump between them as headings. -->
+        <Style x:Key="Header" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource LabelBrush}"/>
             <Setter Property="Margin" Value="4,26,0,8"/>
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+        </Style>
+        <!-- Full-width list row button (Help group). -->
+        <Style x:Key="ListButton" TargetType="Button" BasedOn="{StaticResource RowButton}">
+            <Setter Property="Padding" Value="10,10"/>
+        </Style>
+
+        <!-- Disclosure row for the "More" group: title + one-line summary, chevron on the right that
+             turns down when open. The toggle is the focusable part; it carries the Expander's
+             accessible name, and the summary as help text. Explicit styles, so Fluent's implicit
+             ToggleButton look doesn't apply. -->
+        <Style x:Key="DisclosureToggle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Padding="10,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                                <Path x:Name="Chevron" Grid.Column="1" Data="M0,0 L4.5,4.5 L0,9" Margin="12,0,4,0"
+                                      Stroke="{DynamicResource SecondaryLabelBrush}" StrokeThickness="1.6"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                    <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
+                                </Path>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FillBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chevron" Property="RenderTransform">
+                                    <Setter.Value><RotateTransform Angle="90"/></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Disclosure" TargetType="Expander">
+            <Setter Property="Foreground" Value="{DynamicResource LabelBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton Style="{StaticResource DisclosureToggle}"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
+                                          AutomationProperties.HelpText="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}"
+                                               Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <TextBlock Style="{StaticResource Secondary}" FontSize="12" Margin="0,1,0,0"
+                                               Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <StackPanel x:Name="Body" Visibility="Collapsed">
+                                <Rectangle Style="{StaticResource Divider}" Margin="10,0,10,2"/>
+                                <ContentPresenter Margin="12,0,0,4"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="Body" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <EventSetter Event="Expanded" Handler="OnDisclosureExpanded"/>
         </Style>
     </Window.Resources>
 
@@ -46,315 +141,336 @@
                            Visibility="Collapsed"/>
                 </Grid>
                 <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="NameText" Style="{StaticResource Title}" FontSize="26" Text="AirPods"/>
+                    <TextBlock x:Name="NameText" Style="{StaticResource Title}" FontSize="26" Text="AirPods"
+                               TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1"/>
                     <TextBlock x:Name="StateText" Style="{StaticResource Secondary}" Margin="0,2,0,12" Text="Not connected"/>
-                    <Button x:Name="ConnectBtn" Style="{StaticResource PrimaryButton}" Height="34" Width="132"
+                    <Button x:Name="ConnectBtn" Style="{StaticResource PrimaryButton}" Height="34" MinWidth="132"
                             HorizontalAlignment="Left" FontSize="14" Content="Connect"/>
                 </StackPanel>
             </Grid>
 
+            <!-- Battery: rings, time left, 24-hour chart -->
             <Border Style="{StaticResource Group}" Margin="0,24,0,0" Padding="8,18,8,14">
                 <StackPanel>
                     <ui:BatteryRow x:Name="Batteries"/>
-                    <!-- Time left + 24-hour chart (own control, movable) -->
                     <ui:BatteryInsights x:Name="BatteryInsights"/>
                 </StackPanel>
             </Border>
 
-            <!-- Connection -->
-            <TextBlock Style="{StaticResource Header}" Text="CONNECTION"/>
-            <Border Style="{StaticResource Group}">
+            <!-- Everyday options: no header, like the first group in macOS' AirPods pane -->
+            <Border Style="{StaticResource Group}" Margin="0,24,0,0">
                 <StackPanel>
-                    <Grid Margin="10,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Connect to This PC"/>
-                        <ComboBox x:Name="SwitchCombo" Grid.Column="1" MinWidth="150">
-                            <ComboBoxItem Content="Automatically"/>
-                            <ComboBoxItem Content="When Asked"/>
-                            <ComboBoxItem Content="Never"/>
-                        </ComboBox>
-                    </Grid>
-                    <TextBlock Style="{StaticResource RowNote}"
-                               Text="When you're wearing your AirPods with another device and this PC starts playing or a call starts."/>
+                    <CheckBox x:Name="PopupSw" Style="{StaticResource Switch}" Content="Show battery when you open the case"/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,8">
+                    <CheckBox x:Name="EarSw" Style="{StaticResource Switch}" Content="Automatic ear detection"/>
+                    <TextBlock Style="{StaticResource RowNote}"
+                               Text="Pauses when you take an AirPod out and plays again when you put it back. Takes a second or two."/>
+                    <Rectangle Style="{StaticResource Divider}"/>
+                    <Grid Style="{StaticResource Row}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Style="{StaticResource RowLabel}" Text="Connect automatically"/>
-                        <ComboBox x:Name="AutoConnectCombo" Grid.Column="1" MinWidth="190">
+                        <ComboBox x:Name="AutoConnectCombo" Grid.Column="1" Width="200" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Connect automatically">
                             <ComboBoxItem Content="When you put them in"/>
-                            <ComboBoxItem Content="When the case opens"/>
+                            <ComboBoxItem Content="When you open the case"/>
                             <ComboBoxItem Content="Never"/>
                         </ComboBox>
                     </Grid>
                     <TextBlock Style="{StaticResource RowNote}"
-                               Text="Sound only moves to your AirPods once one is in your ear, even if they connect earlier."/>
+                               Text="Sound only moves to your AirPods once one is in your ear."/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <CheckBox x:Name="PopupSw" Style="{StaticResource Switch}" Content="Show battery when case opens"/>
-                </StackPanel>
-            </Border>
-
-            <!-- Ear detection -->
-            <TextBlock Style="{StaticResource Header}" Text="EAR DETECTION"/>
-            <Border Style="{StaticResource Group}">
-                <StackPanel>
-                    <CheckBox x:Name="EarSw" Style="{StaticResource Switch}" Content="Automatic Ear Detection"/>
+                    <Grid Style="{StaticResource Row}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Move to this PC"/>
+                        <ComboBox x:Name="SwitchCombo" Grid.Column="1" Width="200" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Move to this PC">
+                            <ComboBoxItem Content="Automatically"/>
+                            <ComboBoxItem Content="Ask first"/>
+                            <ComboBoxItem Content="Never"/>
+                        </ComboBox>
+                    </Grid>
                     <TextBlock Style="{StaticResource RowNote}"
-                               Text="Pauses when you take an AirPod out and resumes when you put it back. On Windows this takes a second or two."/>
+                               Text="When you're wearing them with another device and this PC starts playing or a call starts."/>
                 </StackPanel>
             </Border>
 
             <!-- Calls -->
-            <TextBlock Style="{StaticResource Header}" Text="CALLS"/>
+            <TextBlock Style="{StaticResource Header}" Text="Calls"/>
             <Border Style="{StaticResource Group}">
                 <StackPanel>
-                    <CheckBox x:Name="CallSw" Style="{StaticResource Switch}" Content="Use AirPods mic automatically in calls"/>
+                    <CheckBox x:Name="CallSw" Style="{StaticResource Switch}" Content="Switch to call audio automatically"/>
                     <TextBlock Style="{StaticResource RowNote}"
-                               Text="Switches to the AirPods mic when Teams, Zoom, Slack or Webex starts using a microphone, and back to high-quality audio afterwards."/>
+                               Text="When Teams, Zoom, Slack or Webex starts using a microphone, and back afterwards."/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,8">
+                    <Grid Style="{StaticResource Row}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Calls use"/>
-                        <ComboBox x:Name="CallMicCombo" Grid.Column="1" MinWidth="190"
-                                  AutomationProperties.Name="Calls use">
-                            <ComboBoxItem Content="AirPods mic"/>
-                            <ComboBoxItem Content="This PC's mic (better sound)"/>
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Microphone in calls"/>
+                        <ComboBox x:Name="CallMicCombo" Grid.Column="1" Width="200" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Microphone in calls">
+                            <ComboBoxItem Content="AirPods"/>
+                            <ComboBoxItem Content="This PC (better sound)"/>
                         </ComboBox>
                     </Grid>
                     <TextBlock Style="{StaticResource RowNote}"
-                               Text="With this PC's mic you hear calls in stereo instead of the AirPods' mono call sound, but the PC's mic picks up more of the room."/>
+                               Text="This PC's mic keeps calls in stereo, but picks up more of the room."/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <CheckBox x:Name="SilentMicSw" Style="{StaticResource Switch}" Content="Warn when the AirPods mic gets no audio"/>
-                    <Rectangle Style="{StaticResource Divider}"/>
-                    <CheckBox x:Name="LaptopMicSw" Style="{StaticResource Switch}" Content="Use this PC's mic outside calls"/>
-                    <TextBlock Style="{StaticResource RowNote}"
-                               Text="Keeps other apps from switching your AirPods to lower-quality headset audio when they open the default microphone."/>
+                    <CheckBox x:Name="SilentMicSw" Style="{StaticResource Switch}" Content="Warn if the AirPods mic is silent"/>
                 </StackPanel>
             </Border>
 
-            <!-- Walk-away lock: opt-in, self-contained (code in SettingsWindow.WalkAway.cs) -->
-            <TextBlock Style="{StaticResource Header}" Text="SECURITY"/>
+            <!-- Security: walk-away lock (code in SettingsWindow.WalkAway.cs) -->
+            <TextBlock Style="{StaticResource Header}" Text="Security"/>
             <Border Style="{StaticResource Group}">
                 <StackPanel>
-                    <CheckBox x:Name="WalkAwaySw" Style="{StaticResource Switch}" Content="Lock this PC when I walk away wearing my AirPods"/>
+                    <CheckBox x:Name="WalkAwaySw" Style="{StaticResource Switch}" Content="Lock this PC when you walk away"/>
                     <TextBlock Style="{StaticResource RowNote}"
-                               Text="When they're connected to this PC and in your ears. Never when they're in the case, while you're using the PC, or during a call."/>
+                               Text="Only while you're wearing your AirPods, connected to this PC. Never during a call or while you're using the PC."/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,8">
+                    <Grid Style="{StaticResource Row}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Lock after they're out of range for"/>
-                        <ComboBox x:Name="WalkAwayDelayCombo" Grid.Column="1" MinWidth="150"
-                                  AutomationProperties.Name="Lock after they're out of range for"/>
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Lock after they're away for"/>
+                        <ComboBox x:Name="WalkAwayDelayCombo" Grid.Column="1" Width="200" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Lock after they're away for"/>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- Notifications + general -->
-            <TextBlock Style="{StaticResource Header}" Text="GENERAL"/>
+            <!-- Notifications -->
+            <TextBlock Style="{StaticResource Header}" Text="Notifications"/>
             <Border Style="{StaticResource Group}">
                 <StackPanel>
                     <CheckBox x:Name="LowBatterySw" Style="{StaticResource Switch}" Content="Low battery alerts"/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <CheckBox x:Name="LoginSw" Style="{StaticResource Switch}" Content="Open at login"/>
-                    <Rectangle Style="{StaticResource Divider}"/>
-                    <CheckBox x:Name="MaterialsSw" Style="{StaticResource Switch}" Content="Translucent cards"/>
-                    <Rectangle Style="{StaticResource Divider}"/>
-                    <CheckBox x:Name="FancyArtSw" Style="{StaticResource Switch}" Content="3D artwork"/>
-                    <TextBlock Style="{StaticResource RowNote}"
-                               Text="Off shows simple drawings instead. Both are light on resources; the 3D look is pre-rendered."/>
-                    <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,8">
+                    <Grid Style="{StaticResource Row}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Notifications"/>
-                        <Button x:Name="NotificationSettingsBtn" Grid.Column="1" Content="Windows Settings…" Padding="12,4"/>
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Banners, sounds and Focus"/>
+                        <Button x:Name="NotificationSettingsBtn" Grid.Column="1" Padding="12,4" VerticalAlignment="Center"
+                                Content="Windows settings…" AutomationProperties.Name="Notification settings in Windows"/>
                     </Grid>
-                    <TextBlock Style="{StaticResource RowNote}"
-                               Text="Low battery, Move to This PC, a silent mic and updates appear in Notification Center and follow Focus."/>
                 </StackPanel>
             </Border>
 
-            <!-- Software update -->
-            <TextBlock Style="{StaticResource Header}" Text="SOFTWARE UPDATE"/>
+            <!-- The app itself: updates, installation, login -->
+            <TextBlock Style="{StaticResource Header}" Text="PodBridge"/>
             <Border Style="{StaticResource Group}">
                 <StackPanel>
                     <CheckBox x:Name="AutoUpdateSw" Style="{StaticResource Switch}" Content="Check for updates automatically"/>
                     <TextBlock Style="{StaticResource RowNote}"
-                               Text="Asks GitHub once a day whether a new version exists. This is PodBridge's only internet connection."/>
+                               Text="Once a day, from GitHub. This is PodBridge's only internet connection."/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,8">
+                    <Grid Style="{StaticResource Row}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="UpdateStatusText" Style="{StaticResource Secondary}" VerticalAlignment="Center"
-                                   Margin="0,0,12,0" Text="Not checked yet"/>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Button x:Name="CheckUpdatesBtn" Content="Check Now" Padding="12,4"/>
+                        <TextBlock x:Name="UpdateStatusText" Style="{StaticResource RowLabel}" Text="Not checked yet"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="CheckUpdatesBtn" Padding="12,4" VerticalAlignment="Center" Content="Check now"
+                                    AutomationProperties.Name="Check for updates now"/>
                             <Button x:Name="UpdateBtn" Style="{StaticResource PrimaryButton}" Height="30" Margin="8,0,0,0"
                                     Padding="14,0" FontSize="13" Content="Update" Visibility="Collapsed"/>
                         </StackPanel>
                     </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- Installation (per user, no admin) -->
-            <TextBlock Style="{StaticResource Header}" Text="INSTALLATION"/>
-            <Border Style="{StaticResource Group}">
-                <Grid Margin="10,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,12,0">
-                        <TextBlock x:Name="InstallTitle" Style="{StaticResource RowLabel}" Text="Not installed"/>
-                        <TextBlock x:Name="InstallNote" Style="{StaticResource Secondary}" FontSize="12" Margin="0,2,0,0"
-                                   Text="Adds PodBridge to Start and Settings → Apps, and enables one-click updates. No administrator rights needed."/>
-                    </StackPanel>
-                    <Button x:Name="InstallBtn" Grid.Column="1" VerticalAlignment="Center" Padding="12,4" Content="Install for This User"/>
-                </Grid>
-            </Border>
-
-            <!-- Advanced features: optional, OFF by default, need a separately installed driver (admin) -->
-            <TextBlock Style="{StaticResource Header}" Text="ADVANCED FEATURES"/>
-            <Border Style="{StaticResource Group}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource RowLabel}" FontWeight="SemiBold" Margin="10,12,10,6"
-                               Text="Noise control, Conversation Awareness, exact battery"/>
-                    <Border HorizontalAlignment="Left" Margin="10,0,10,8" CornerRadius="6" Padding="8,3"
-                            Background="{DynamicResource FillHoverBrush}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock FontFamily="{StaticResource Icons}" Text="&#xEA18;" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource WarnBrush}" Margin="0,0,6,0"/>
-                            <TextBlock Style="{StaticResource Secondary}" FontSize="12" FontWeight="SemiBold"
-                                       Text="Requires administrator · Off by default"/>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock x:Name="AdvancedNote" Style="{StaticResource RowNote}"/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <CheckBox x:Name="AdvancedSw" Style="{StaticResource Switch}" Content="Use advanced features"/>
-
-                    <StackPanel x:Name="AdvancedControls" Visibility="Collapsed">
-                        <Rectangle Style="{StaticResource Divider}"/>
-                        <TextBlock Style="{StaticResource RowLabel}" Margin="10,10,10,6" Text="Noise Control"/>
-                        <Border Style="{StaticResource Group}" Margin="10,0,10,10" Background="{DynamicResource FillHoverBrush}">
-                            <UniformGrid Columns="4">
-                                <RadioButton x:Name="NcOff" Style="{StaticResource Segment}" GroupName="Nc" Content="Off"/>
-                                <RadioButton x:Name="NcTransparency" Style="{StaticResource Segment}" GroupName="Nc" Content="Transparency"/>
-                                <RadioButton x:Name="NcAdaptive" Style="{StaticResource Segment}" GroupName="Nc" Content="Adaptive"/>
-                                <RadioButton x:Name="NcAnc" Style="{StaticResource Segment}" GroupName="Nc" Content="Noise Cancellation"/>
-                            </UniformGrid>
-                        </Border>
-                        <Rectangle Style="{StaticResource Divider}"/>
-                        <CheckBox x:Name="CaSw" Style="{StaticResource Switch}" Content="Conversation Awareness"/>
-                        <TextBlock Style="{StaticResource RowNote}"
-                                   Text="Lowers media and brings voices forward when you start talking."/>
-                    </StackPanel>
-
-                    <Button x:Name="AdvancedHelpBtn" Style="{StaticResource TextButton}" HorizontalAlignment="Left"
-                            Margin="2,0,0,6" Content="How advanced features work…"/>
-                </StackPanel>
-            </Border>
-
-            <!-- Experimental: off by default, no admin -->
-            <TextBlock Style="{StaticResource Header}" Text="EXPERIMENTAL"/>
-            <Border Style="{StaticResource Group}">
-                <StackPanel>
-                    <CheckBox x:Name="ClickerSw" Style="{StaticResource Switch}" Content="Slide clicker"/>
-                    <TextBlock Style="{StaticResource RowNote}"
-                               Text="In a PowerPoint slide show, press a stem once or twice for the next slide, three times to go back."/>
-                    <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,8">
+                    <Grid Style="{StaticResource Row}" Margin="10,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Test stem press"/>
-                        <Button x:Name="StemTestBtn" Grid.Column="1" Content="Start Test" Padding="12,4"
-                                AutomationProperties.HelpText="Listens for 30 seconds and shows how a stem press reaches PodBridge"/>
+                        <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="InstallTitle" Style="{StaticResource Body}" Text="Not installed"/>
+                            <TextBlock x:Name="InstallNote" Style="{StaticResource Secondary}" FontSize="12" Margin="0,2,0,0"
+                                       Text="Adds PodBridge to Start and Settings → Apps, and enables one-click updates. No administrator rights needed."/>
+                        </StackPanel>
+                        <Button x:Name="InstallBtn" Grid.Column="1" Padding="12,4" VerticalAlignment="Center" Content="Install for this user"/>
                     </Grid>
-                    <TextBlock x:Name="StemTestText" Style="{StaticResource RowNote}" AutomationProperties.LiveSetting="Polite"
-                               Text="Shows whether Windows passes your AirPods' presses to PodBridge. Wear them, connected to this PC."/>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <CheckBox x:Name="FindPodsSw" Style="{StaticResource Switch}" Content="Find My AirPods"/>
-                    <TextBlock Style="{StaticResource RowNote}"
-                               Text="A warmer/colder meter for each AirPod, also in the tray menu. Pods in a closed case can't be found."/>
-                    <Button x:Name="FindPodsBtn" Style="{StaticResource TextButton}" HorizontalAlignment="Left"
-                            Margin="2,0,0,6" Content="Find My AirPods…"/>
+                    <CheckBox x:Name="LoginSw" Style="{StaticResource Switch}" Content="Open at login"/>
                 </StackPanel>
             </Border>
 
-            <!-- What the AirPods do on their own -->
-            <TextBlock Style="{StaticResource Header}" Text="ON YOUR AIRPODS"/>
-            <Border Style="{StaticResource Group}" Padding="10,8">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,6">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE768;"/>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Press the stem to play or pause"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,6">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE893;"/>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Press twice to skip, three times to go back"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,6">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7F6;"/>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Press and hold to switch Noise Cancellation and Transparency"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,6">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE767;"/>
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Swipe the stem to change volume"/>
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource Secondary}" FontSize="12" Margin="28,10,0,4"
-                               Text="These work on Windows by themselves. Changing them, and Conversation Awareness, Adaptive Audio, spatial audio and hearing features, needs Apple's private connection to the AirPods. Windows only allows that through a driver, which needs administrator rights, so PodBridge doesn't offer them."/>
-                </StackPanel>
-            </Border>
-
-            <!-- About -->
-            <TextBlock Style="{StaticResource Header}" Text="ABOUT"/>
+            <!-- More: rarely changed or technical, collapsed by default -->
+            <TextBlock Style="{StaticResource Header}" Text="More"/>
             <Border Style="{StaticResource Group}">
                 <StackPanel>
-                    <Grid Margin="10,10">
-                        <TextBlock Style="{StaticResource RowLabel}" Text="PodBridge version"/>
-                        <TextBlock x:Name="VersionText" Style="{StaticResource Secondary}" HorizontalAlignment="Right" Text="–"/>
+                    <Expander x:Name="SoundGroup" Style="{StaticResource Disclosure}" Header="Sound quality"
+                              Tag="Keep your AirPods in high-quality sound" AutomationProperties.Name="Sound quality">
+                        <StackPanel>
+                            <CheckBox x:Name="LaptopMicSw" Style="{StaticResource Switch}" Content="Use this PC's mic outside calls"/>
+                            <TextBlock Style="{StaticResource RowNote}"
+                                       Text="Stops apps that open the default mic from switching your AirPods to lower-quality sound."/>
+                        </StackPanel>
+                    </Expander>
+                    <Rectangle Style="{StaticResource Divider}"/>
+
+                    <Expander x:Name="AppearanceGroup" Style="{StaticResource Disclosure}" Header="Appearance"
+                              Tag="Translucent cards, 3D artwork" AutomationProperties.Name="Appearance">
+                        <StackPanel>
+                            <CheckBox x:Name="MaterialsSw" Style="{StaticResource Switch}" Content="Translucent cards"/>
+                            <Rectangle Style="{StaticResource Divider}"/>
+                            <CheckBox x:Name="FancyArtSw" Style="{StaticResource Switch}" Content="3D artwork"/>
+                            <TextBlock Style="{StaticResource RowNote}"
+                                       Text="Off shows simple drawings instead. Both are light on resources."/>
+                        </StackPanel>
+                    </Expander>
+                    <Rectangle Style="{StaticResource Divider}"/>
+
+                    <Expander x:Name="ControlsGroup" Style="{StaticResource Disclosure}" Header="Controls on your AirPods"
+                              Tag="Press, hold and swipe the stem" AutomationProperties.Name="Controls on your AirPods">
+                        <StackPanel Margin="10,4,10,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,6">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE768;"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Press the stem to play or pause"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,6">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE893;"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Press twice to skip, three times to go back"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,6">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE7F6;"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Press and hold to switch noise cancellation and transparency"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,6">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE767;"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Swipe the stem to change volume"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Secondary}" FontSize="12" Margin="28,8,0,10"
+                                       Text="These work on Windows by themselves. PodBridge can't change them, or offer spatial audio and hearing features."/>
+                        </StackPanel>
+                    </Expander>
+                    <Rectangle Style="{StaticResource Divider}"/>
+
+                    <!-- Optional, OFF by default, needs a separately installed driver (admin) -->
+                    <Expander x:Name="AdvancedGroup" Style="{StaticResource Disclosure}" Header="Advanced features"
+                              Tag="Noise control, Conversation Awareness, exact battery. Needs a driver."
+                              AutomationProperties.Name="Advanced features">
+                        <StackPanel>
+                            <Border HorizontalAlignment="Left" Margin="10,10,10,8" CornerRadius="6" Padding="8,3"
+                                    Background="{DynamicResource FillHoverBrush}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xEA18;" FontSize="12" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource WarnBrush}" Margin="0,0,6,0"/>
+                                    <TextBlock Style="{StaticResource Secondary}" FontSize="12" FontWeight="SemiBold"
+                                               Text="Needs administrator rights · Off by default"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="AdvancedNote" Style="{StaticResource RowNote}"/>
+                            <Rectangle Style="{StaticResource Divider}"/>
+                            <CheckBox x:Name="AdvancedSw" Style="{StaticResource Switch}" Content="Use advanced features"/>
+
+                            <StackPanel x:Name="AdvancedControls" Visibility="Collapsed">
+                                <Rectangle Style="{StaticResource Divider}"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Margin="10,10,10,6" Text="Noise control"/>
+                                <Border Style="{StaticResource Group}" Margin="10,0,10,10" Background="{DynamicResource FillHoverBrush}"
+                                        AutomationProperties.Name="Noise control">
+                                    <UniformGrid Columns="4">
+                                        <RadioButton x:Name="NcOff" Style="{StaticResource Segment}" GroupName="Nc" Content="Off"/>
+                                        <RadioButton x:Name="NcTransparency" Style="{StaticResource Segment}" GroupName="Nc" Content="Transparency"/>
+                                        <RadioButton x:Name="NcAdaptive" Style="{StaticResource Segment}" GroupName="Nc" Content="Adaptive"/>
+                                        <RadioButton x:Name="NcAnc" Style="{StaticResource Segment}" GroupName="Nc" Content="Noise cancellation"/>
+                                    </UniformGrid>
+                                </Border>
+                                <Rectangle Style="{StaticResource Divider}"/>
+                                <CheckBox x:Name="CaSw" Style="{StaticResource Switch}" Content="Conversation Awareness"/>
+                                <TextBlock Style="{StaticResource RowNote}"
+                                           Text="Lowers media and brings voices forward when you start talking."/>
+                            </StackPanel>
+
+                            <Button x:Name="AdvancedHelpBtn" Style="{StaticResource TextButton}" HorizontalAlignment="Left"
+                                    Margin="2,0,0,6" Content="How advanced features work…"/>
+                        </StackPanel>
+                    </Expander>
+                    <Rectangle Style="{StaticResource Divider}"/>
+
+                    <!-- Off by default, no admin -->
+                    <Expander x:Name="ExperimentalGroup" Style="{StaticResource Disclosure}" Header="Experimental"
+                              Tag="Slide clicker, Find My AirPods" AutomationProperties.Name="Experimental">
+                        <StackPanel>
+                            <CheckBox x:Name="ClickerSw" Style="{StaticResource Switch}" Content="Slide clicker"/>
+                            <TextBlock Style="{StaticResource RowNote}"
+                                       Text="In a PowerPoint slide show, press a stem once or twice for the next slide, three times to go back."/>
+                            <Rectangle Style="{StaticResource Divider}"/>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Test stem press"/>
+                                <Button x:Name="StemTestBtn" Grid.Column="1" Padding="12,4" VerticalAlignment="Center" Content="Start test"
+                                        AutomationProperties.Name="Test stem press"
+                                        AutomationProperties.HelpText="Listens for 30 seconds and shows how a stem press reaches PodBridge"/>
+                            </Grid>
+                            <TextBlock x:Name="StemTestText" Style="{StaticResource RowNote}" AutomationProperties.LiveSetting="Polite"
+                                       Text="Shows whether Windows passes your AirPods' presses to PodBridge. Wear them, connected to this PC."/>
+                            <Rectangle Style="{StaticResource Divider}"/>
+                            <CheckBox x:Name="FindPodsSw" Style="{StaticResource Switch}" Content="Find My AirPods"/>
+                            <TextBlock Style="{StaticResource RowNote}"
+                                       Text="A warmer/colder meter for each AirPod, also in the tray menu. AirPods in a closed case can't be found."/>
+                            <Button x:Name="FindPodsBtn" Style="{StaticResource TextButton}" HorizontalAlignment="Left"
+                                    Margin="2,0,0,6" Content="Open Find My AirPods…"/>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </Border>
+
+            <!-- About (keeps the artwork credit: CC BY 4.0 requires it) -->
+            <TextBlock Style="{StaticResource Header}" Text="About"/>
+            <Border Style="{StaticResource Group}">
+                <StackPanel>
+                    <Grid Style="{StaticResource Row}">
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Version"/>
+                        <TextBlock x:Name="VersionText" Style="{StaticResource Secondary}" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" Text="–"/>
                     </Grid>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,10">
+                    <Grid Style="{StaticResource Row}">
                         <TextBlock Style="{StaticResource RowLabel}" Text="Model"/>
-                        <TextBlock x:Name="ModelText" Style="{StaticResource Secondary}" HorizontalAlignment="Right" Text="–"/>
+                        <TextBlock x:Name="ModelText" Style="{StaticResource Secondary}" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" Text="–"/>
                     </Grid>
                     <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,10">
+                    <Grid Style="{StaticResource Row}">
+                        <TextBlock Style="{StaticResource RowLabel}" Text="Bluetooth name"/>
+                        <TextBlock x:Name="BtNameText" Style="{StaticResource Secondary}" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" Text="–"/>
+                    </Grid>
+                    <Rectangle Style="{StaticResource Divider}"/>
+                    <Grid Style="{StaticResource Row}">
                         <TextBlock Style="{StaticResource RowLabel}" Text="Artwork"/>
-                        <TextBlock Style="{StaticResource Secondary}" HorizontalAlignment="Right">
+                        <TextBlock Style="{StaticResource Secondary}" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Hyperlink x:Name="CreditLink">3D model by Falah3D, CC BY 4.0</Hyperlink>
                         </TextBlock>
                     </Grid>
-                    <Rectangle Style="{StaticResource Divider}"/>
-                    <Grid Margin="10,10">
-                        <TextBlock Style="{StaticResource RowLabel}" Text="Bluetooth name"/>
-                        <TextBlock x:Name="BtNameText" Style="{StaticResource Secondary}" HorizontalAlignment="Right" Text="–"/>
-                    </Grid>
                 </StackPanel>
             </Border>
 
-            <WrapPanel Margin="0,16,0,0">
-                <Button x:Name="LearnBtn" Content="Set Up Different AirPods…" Margin="0,0,8,8" Padding="14,6"/>
-                <Button x:Name="DiagBtn" Content="Copy Diagnostics" Margin="0,0,8,8" Padding="14,6"/>
-                <Button x:Name="BtSettingsBtn" Content="Bluetooth Settings…" Margin="0,0,8,8" Padding="14,6"/>
-            </WrapPanel>
+            <!-- Help: always visible, so recovering from a problem never needs a disclosure -->
+            <TextBlock Style="{StaticResource Header}" Text="Help"/>
+            <Border Style="{StaticResource Group}">
+                <StackPanel>
+                    <Button x:Name="LearnBtn" Style="{StaticResource ListButton}" Content="Set up different AirPods…"/>
+                    <Rectangle Style="{StaticResource Divider}"/>
+                    <Button x:Name="BtSettingsBtn" Style="{StaticResource ListButton}" Content="Bluetooth settings…"/>
+                    <Rectangle Style="{StaticResource Divider}"/>
+                    <Button x:Name="DiagBtn" Style="{StaticResource ListButton}" Content="Copy diagnostics"
+                            AutomationProperties.HelpText="Copies a report for troubleshooting to the clipboard"/>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Window>

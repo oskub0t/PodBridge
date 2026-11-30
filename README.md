@@ -36,7 +36,7 @@ Noise-control switching, Conversation Awareness, exact 1 % battery and instant e
 through Apple's private protocol over a Bluetooth L2CAP channel. Windows only lets a **kernel
 driver** open those channels, and installing a driver needs admin. PodBridge has an **optional**
 path for this. You install a separate driver (with a UAC prompt), then turn it on in
-*Settings → Advanced features*. Without the driver, which is the default, everything above works
+*Settings → More → Advanced features*. Without the driver, which is the default, everything above works
 as normal and `PodBridge.exe` never asks for elevation.
 
 **The driver isn't available yet.** The app side is built; the driver needs a Windows kernel
@@ -54,7 +54,7 @@ the stem for volume.
    until the light flashes white). Normal users can usually do this. If it's greyed out, your IT
    policy blocks Bluetooth pairing, and no app can get around that.
 2. Download `PodBridge.exe` from the [latest release](https://github.com/oskub0t/PodBridge/releases/latest)
-   and run it. In *Settings → Installation* choose **Install for This User**: it moves into
+   and run it. In *Settings → PodBridge* choose **Install for this user**: it moves into
    `%LOCALAPPDATA%\Programs\PodBridge`, appears in Start and *Settings → Apps* (with Uninstall),
    and can update itself. No admin needed. The exe is not code-signed yet, so SmartScreen may ask
    you to confirm (*More info → Run anyway*); some company policies (AppLocker/WDAC) block
@@ -110,7 +110,7 @@ battery levels in `%LOCALAPPDATA%\PodBridge\`.
 PodBridge's **only network use** is the update check: one HTTPS request a day to `api.github.com`
 asking for the latest release (it sends nothing about you or your devices, only a standard request
 with the PodBridge version as user agent), plus the download if you choose **Update**. Turn it off
-in *Settings → Software Update*.
+in *Settings → PodBridge*.
 
 *Copy Diagnostics* contains your Bluetooth device names (often your first name, e.g.
 "Alex's AirPods Pro"), your audio devices, and raw Bluetooth advertisement bytes from devices

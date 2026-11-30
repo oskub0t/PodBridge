@@ -1,0 +1,380 @@
+<!doctype html>
+<!--
+  Design preview of the Settings window (src/PodBridge.App/Ui/SettingsWindow.xaml). Not part of the
+  app build. Same order, labels, metrics (32 px page margins, 12 px group radius, 10 px row insets,
+  200 px combo boxes, 44×26 switches) and the colours of Ui/Theme/Light.xaml and Dark.xaml; the combo
+  boxes and plain buttons imitate WPF's Fluent theme. Rendered to PNG by render.js:
+  ?theme=dark for dark, ?expanded=1 to open every disclosure in "More".
+  Inter stands in for Segoe UI Variable, which isn't available off Windows. Keep in step with the XAML.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings preview</title>
+<style>
+  :root {
+    --window: #F3F3F3;            /* Mica, light */
+    --titlebar: #EEEEEE;
+    --group: rgba(0,0,0,.059);    /* FillBrush #0F000000 */
+    --hover: rgba(0,0,0,.102);    /* FillHoverBrush #1A000000 */
+    --label: #1D1D1F;
+    --secondary: #6E6E73;
+    --separator: rgba(0,0,0,.102);
+    --segment: #FFFFFF;
+    --accent: #007AFF;
+    --good: #34C759;
+    --warn: #FF9500;
+    --low: #FF3B30;
+    --track: rgba(0,0,0,.102);
+    --switch-off: #E5E5EA;
+    --grid: rgba(0,0,0,.09);
+    --charge: rgba(52,199,89,.188);
+    /* Fluent control fill/stroke (WPF Fluent light) */
+    --ctl: rgba(255,255,255,.7);
+    --ctl-stroke: rgba(0,0,0,.06);
+    --ctl-stroke-bottom: rgba(0,0,0,.16);
+    --ctl-text: #1B1B1B;
+    --ctl-disabled: rgba(0,0,0,.36);
+  }
+  :root[data-theme="dark"] {
+    --window: #202020;
+    --titlebar: #1C1C1C;
+    --group: rgba(255,255,255,.122);
+    --hover: rgba(255,255,255,.18);
+    --label: #F5F5F7;
+    --secondary: #98989D;
+    --separator: rgba(255,255,255,.149);
+    --segment: #636366;
+    --accent: #0A84FF;
+    --good: #30D158;
+    --warn: #FF9F0A;
+    --low: #FF453A;
+    --track: rgba(255,255,255,.2);
+    --switch-off: #39393D;
+    --grid: rgba(255,255,255,.141);
+    --charge: rgba(48,209,88,.2);
+    --ctl: rgba(255,255,255,.061);
+    --ctl-stroke: rgba(255,255,255,.07);
+    --ctl-stroke-bottom: rgba(255,255,255,.09);
+    --ctl-text: #FFFFFF;
+    --ctl-disabled: rgba(255,255,255,.36);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #888; font-family: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif; }
+  .window { width: 620px; background: var(--window); color: var(--label); }
+  .titlebar { height: 32px; display: flex; align-items: center; background: var(--titlebar); font-size: 12px; padding-left: 12px; }
+  .titlebar img { width: 16px; height: 16px; margin-right: 10px; }
+  .titlebar .caps { margin-left: auto; display: flex; }
+  .titlebar .caps span { width: 46px; height: 32px; display: grid; place-items: center; }
+  .titlebar svg { stroke: var(--label); stroke-width: 1; fill: none; }
+  .page { padding: 24px 32px 36px; }
+
+  /* Hero */
+  .hero { display: flex; align-items: center; }
+  .hero .art { width: 124px; height: 150px; display: grid; place-items: center; }
+  .hero .art img { max-width: 124px; max-height: 150px; }
+  .hero .text { margin-left: 20px; }
+  .hero h1 { margin: 0; font-family: "Segoe UI Variable Display", "Segoe UI", Inter, sans-serif; font-size: 26px; font-weight: 600; }
+  .hero .state { font-size: 13px; color: var(--secondary); margin: 2px 0 12px; }
+  .primary { display: inline-grid; place-items: center; height: 34px; min-width: 132px; padding: 0 16px; border-radius: 12px;
+             background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; }
+
+  /* Groups and rows */
+  .group { background: var(--group); border-radius: 12px; padding: 2px; }
+  .group.battery { padding: 18px 8px 14px; margin-top: 24px; }
+  .group.first { margin-top: 24px; }
+  h2 { font-size: 14px; font-weight: 600; margin: 26px 0 8px 4px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; margin: 7px 10px; font-size: 14px; min-height: 26px; }
+  .switch > span:first-child { margin-right: 12px; }
+  .sw { flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--switch-off); position: relative; }
+  .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 22px; height: 22px; border-radius: 50%;
+               background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .sw.on { background: var(--good); }
+  .sw.on::after { left: 20px; }
+  .switch.disabled { opacity: .45; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin: 6px 10px; min-height: 32px; font-size: 14px; }
+  .row > :first-child { margin-right: 12px; }
+  .note { font-size: 12px; color: var(--secondary); margin: 0 10px 10px; line-height: 1.33; }
+  .div { height: 1px; background: var(--separator); margin: 0 10px; }
+  .combo { flex: none; width: 200px; height: 32px; border-radius: 4px; background: var(--ctl); color: var(--ctl-text);
+           border: 1px solid var(--ctl-stroke); border-bottom-color: var(--ctl-stroke-bottom);
+           display: flex; align-items: center; justify-content: space-between; padding: 0 11px; font-size: 14px; }
+  .combo svg, .btn svg { stroke: currentColor; fill: none; stroke-width: 1.2; }
+  .combo.disabled { color: var(--ctl-disabled); }
+  .btn { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 4px; background: var(--ctl);
+         color: var(--ctl-text); border: 1px solid var(--ctl-stroke); border-bottom-color: var(--ctl-stroke-bottom); font-size: 14px; }
+  .btn.disabled { color: var(--ctl-disabled); }
+  .textbtn { display: inline-block; color: var(--accent); font-size: 14px; padding: 8px; margin: 0 0 6px 2px; }
+  .textbtn.disabled { opacity: .45; }
+  .listbtn { font-size: 14px; padding: 10px; }
+  .value { font-size: 13px; color: var(--secondary); text-align: right; }
+  .value a { color: var(--accent); text-decoration: underline; }
+  .install-title { font-size: 14px; }
+  .install-note { font-size: 12px; color: var(--secondary); margin-top: 2px; }
+  .row.install { margin: 8px 10px; }
+
+  /* Disclosures */
+  .disc .head { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: 10px; }
+  .disc .title { font-size: 14px; }
+  .disc .summary { font-size: 12px; color: var(--secondary); margin-top: 1px; }
+  .disc .chev { stroke: var(--secondary); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; margin: 0 4px 0 12px; flex: none; }
+  .disc .body { display: none; }
+  .disc.open .body { display: block; }
+  .disc.open .chev { transform: rotate(90deg); }
+  .disc .body > .div:first-child { margin-bottom: 2px; }
+  .disc .content { margin: 0 0 4px 12px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; background: var(--hover); border-radius: 6px; padding: 3px 8px;
+           margin: 10px 10px 8px; font-size: 12px; font-weight: 600; color: var(--secondary); }
+  .badge svg { fill: var(--warn); }
+  .ctl-row { display: flex; align-items: center; margin: 6px 0; font-size: 14px; }
+  .ctl-row svg { width: 28px; flex: none; stroke: var(--accent); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Battery (same as battery-chart.html) */
+  .rings { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+  .pct { font-size: 14px; font-weight: 600; margin-top: 8px; }
+  .cap { font-size: 11px; color: var(--secondary); margin-top: 1px; }
+  .left { font-size: 14px; text-align: center; margin-top: 14px; }
+  .sep { height: 1px; background: var(--separator); margin: 16px 10px 12px; }
+  .head2 { display: flex; justify-content: space-between; align-items: center; margin: 0 10px 10px; }
+  .ctitle { font-size: 13px; font-weight: 600; }
+  .sub { font-size: 12px; color: var(--secondary); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; width: 148px; padding: 2px; border-radius: 12px; background: var(--group); }
+  .seg span { font-size: 12px; font-weight: 600; text-align: center; padding: 6px 0; border-radius: 7px; }
+  .seg .on { background: var(--segment); box-shadow: 0 1px 6px rgba(0,0,0,.15); }
+  #chart { display: block; margin: 0 4px 0 10px; }
+  #chart text { font-size: 11px; fill: var(--secondary); }
+</style>
+</head>
+<body>
+<div class="window" id="window">
+  <div class="titlebar">
+    <img src="../../src/PodBridge.App/Assets/PodBridge-256.png" alt="">AirPods Pro
+    <div class="caps">
+      <span><svg width="10" height="10"><path d="M0 5.5h10"/></svg></span>
+      <span><svg width="10" height="10"><rect x=".5" y=".5" width="9" height="9" rx="1"/></svg></span>
+      <span><svg width="10" height="10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="page">
+    <!-- Hero -->
+    <div class="hero">
+      <div class="art"><img src="../../src/PodBridge.App/Assets/airpods-hero.png" alt=""></div>
+      <div class="text">
+        <h1>AirPods Pro</h1>
+        <div class="state">Connected</div>
+        <div class="primary">Disconnect</div>
+      </div>
+    </div>
+
+    <!-- Battery -->
+    <div class="group battery">
+      <div class="rings" id="rings"></div>
+      <div class="left">About 55 min left</div>
+      <div class="sep"></div>
+      <div class="head2">
+        <div><div class="ctitle">Battery Level</div><div class="sub">Last 24 hours</div></div>
+        <div class="seg"><span class="on">AirPods</span><span>Case</span></div>
+      </div>
+      <svg id="chart" width="526" height="132" role="img"></svg>
+    </div>
+
+    <!-- Everyday -->
+    <div class="group first">
+      <div class="switch"><span>Show battery when you open the case</span><span class="sw on"></span></div>
+      <div class="div"></div>
+      <div class="switch"><span>Automatic ear detection</span><span class="sw on"></span></div>
+      <div class="note">Pauses when you take an AirPod out and plays again when you put it back. Takes a second or two.</div>
+      <div class="div"></div>
+      <div class="row"><span>Connect automatically</span><span class="combo">When you put them in<svg width="12" height="12"><path d="M2 4.5l4 4 4-4"/></svg></span></div>
+      <div class="note">Sound only moves to your AirPods once one is in your ear.</div>
+      <div class="div"></div>
+      <div class="row"><span>Move to this PC</span><span class="combo">Ask first<svg width="12" height="12"><path d="M2 4.5l4 4 4-4"/></svg></span></div>
+      <div class="note">When you're wearing them with another device and this PC starts playing or a call starts.</div>
+    </div>
+
+    <h2>Calls</h2>
+    <div class="group">
+      <div class="switch"><span>Switch to call audio automatically</span><span class="sw on"></span></div>
+      <div class="note">When Teams, Zoom, Slack or Webex starts using a microphone, and back afterwards.</div>
+      <div class="div"></div>
+      <div class="row"><span>Microphone in calls</span><span class="combo">AirPods<svg width="12" height="12"><path d="M2 4.5l4 4 4-4"/></svg></span></div>
+      <div class="note">This PC's mic keeps calls in stereo, but picks up more of the room.</div>
+      <div class="div"></div>
+      <div class="switch"><span>Warn if the AirPods mic is silent</span><span class="sw on"></span></div>
+    </div>
+
+    <h2>Security</h2>
+    <div class="group">
+      <div class="switch"><span>Lock this PC when you walk away</span><span class="sw"></span></div>
+      <div class="note">Only while you're wearing your AirPods, connected to this PC. Never during a call or while you're using the PC.</div>
+      <div class="div"></div>
+      <div class="row"><span>Lock after they're away for</span><span class="combo disabled">30 seconds<svg width="12" height="12"><path d="M2 4.5l4 4 4-4"/></svg></span></div>
+    </div>
+
+    <h2>Notifications</h2>
+    <div class="group">
+      <div class="switch"><span>Low battery alerts</span><span class="sw on"></span></div>
+      <div class="div"></div>
+      <div class="row"><span>Banners, sounds and Focus</span><span class="btn">Windows settings…</span></div>
+    </div>
+
+    <h2>PodBridge</h2>
+    <div class="group">
+      <div class="switch"><span>Check for updates automatically</span><span class="sw on"></span></div>
+      <div class="note">Once a day, from GitHub. This is PodBridge's only internet connection.</div>
+      <div class="div"></div>
+      <div class="row"><span>Last checked 30 Nov 09:12</span><span class="btn">Check now</span></div>
+      <div class="div"></div>
+      <div class="row install">
+        <div><div class="install-title">Installed for this user</div>
+             <div class="install-note">In Start and Settings → Apps. Updates install with one click.</div></div>
+        <span class="btn">Uninstall…</span>
+      </div>
+      <div class="div"></div>
+      <div class="switch"><span>Open at login</span><span class="sw on"></span></div>
+    </div>
+
+    <h2>More</h2>
+    <div class="group">
+      <div class="disc">
+        <div class="head"><div><div class="title">Sound quality</div><div class="summary">Keep your AirPods in high-quality sound</div></div>
+          <svg class="chev" width="9" height="11"><path d="M2 1l4.5 4.5L2 10"/></svg></div>
+        <div class="body"><div class="div"></div><div class="content">
+          <div class="switch"><span>Use this PC's mic outside calls</span><span class="sw on"></span></div>
+          <div class="note">Stops apps that open the default mic from switching your AirPods to lower-quality sound.</div>
+        </div></div>
+      </div>
+      <div class="div"></div>
+      <div class="disc">
+        <div class="head"><div><div class="title">Appearance</div><div class="summary">Translucent cards, 3D artwork</div></div>
+          <svg class="chev" width="9" height="11"><path d="M2 1l4.5 4.5L2 10"/></svg></div>
+        <div class="body"><div class="div"></div><div class="content">
+          <div class="switch"><span>Translucent cards</span><span class="sw on"></span></div>
+          <div class="div"></div>
+          <div class="switch"><span>3D artwork</span><span class="sw on"></span></div>
+          <div class="note">Off shows simple drawings instead. Both are light on resources.</div>
+        </div></div>
+      </div>
+      <div class="div"></div>
+      <div class="disc">
+        <div class="head"><div><div class="title">Controls on your AirPods</div><div class="summary">Press, hold and swipe the stem</div></div>
+          <svg class="chev" width="9" height="11"><path d="M2 1l4.5 4.5L2 10"/></svg></div>
+        <div class="body"><div class="div"></div><div class="content" style="margin-right:10px; padding: 4px 10px 0 10px">
+          <div class="ctl-row"><svg width="28" height="16" viewBox="0 0 28 16"><path d="M2 3v10l7-5z M12 3v10 M15 3v10"/></svg>Press the stem to play or pause</div>
+          <div class="ctl-row"><svg width="28" height="16" viewBox="0 0 28 16"><path d="M2 3v10l6-5z M8 3v10l6-5z M15 3v10"/></svg>Press twice to skip, three times to go back</div>
+          <div class="ctl-row"><svg width="28" height="16" viewBox="0 0 28 16"><circle cx="8" cy="8" r="6"/><path d="M8 2v12"/></svg>Press and hold to switch noise cancellation and transparency</div>
+          <div class="ctl-row"><svg width="28" height="16" viewBox="0 0 28 16"><path d="M2 6h3l4-3v10l-4-3H2z M12 5c1.5 1.5 1.5 4.5 0 6"/></svg>Swipe the stem to change volume</div>
+          <div class="note" style="margin: 8px 0 10px 28px">These work on Windows by themselves. PodBridge can't change them, or offer spatial audio and hearing features.</div>
+        </div></div>
+      </div>
+      <div class="div"></div>
+      <div class="disc">
+        <div class="head"><div><div class="title">Advanced features</div><div class="summary">Noise control, Conversation Awareness, exact battery. Needs a driver.</div></div>
+          <svg class="chev" width="9" height="11"><path d="M2 1l4.5 4.5L2 10"/></svg></div>
+        <div class="body"><div class="div"></div><div class="content">
+          <div class="badge"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V2z"/></svg>Needs administrator rights · Off by default</div>
+          <div class="note">These need the optional PodBridge driver, installed separately with administrator rights. PodBridge works fully without it. Don't install it on a company-managed PC without IT's approval. The driver isn't available yet.</div>
+          <div class="div"></div>
+          <div class="switch disabled"><span>Use advanced features</span><span class="sw"></span></div>
+          <span class="textbtn">How advanced features work…</span>
+        </div></div>
+      </div>
+      <div class="div"></div>
+      <div class="disc">
+        <div class="head"><div><div class="title">Experimental</div><div class="summary">Slide clicker, Find My AirPods</div></div>
+          <svg class="chev" width="9" height="11"><path d="M2 1l4.5 4.5L2 10"/></svg></div>
+        <div class="body"><div class="div"></div><div class="content">
+          <div class="switch"><span>Slide clicker</span><span class="sw"></span></div>
+          <div class="note">In a PowerPoint slide show, press a stem once or twice for the next slide, three times to go back.</div>
+          <div class="div"></div>
+          <div class="row"><span>Test stem press</span><span class="btn">Start test</span></div>
+          <div class="note">Shows whether Windows passes your AirPods' presses to PodBridge. Wear them, connected to this PC.</div>
+          <div class="div"></div>
+          <div class="switch"><span>Find My AirPods</span><span class="sw"></span></div>
+          <div class="note">A warmer/colder meter for each AirPod, also in the tray menu. AirPods in a closed case can't be found.</div>
+          <span class="textbtn disabled">Open Find My AirPods…</span>
+        </div></div>
+      </div>
+    </div>
+
+    <h2>About</h2>
+    <div class="group">
+      <div class="row"><span>Version</span><span class="value">0.5.2</span></div>
+      <div class="div"></div>
+      <div class="row"><span>Model</span><span class="value">AirPods Pro 3 (0x2720)</span></div>
+      <div class="div"></div>
+      <div class="row"><span>Bluetooth name</span><span class="value">AirPods Pro</span></div>
+      <div class="div"></div>
+      <div class="row"><span>Artwork</span><span class="value"><a>3D model by Falah3D, CC BY 4.0</a></span></div>
+    </div>
+
+    <h2>Help</h2>
+    <div class="group">
+      <div class="listbtn">Set up different AirPods…</div>
+      <div class="div"></div>
+      <div class="listbtn">Bluetooth settings…</div>
+      <div class="div"></div>
+      <div class="listbtn">Copy diagnostics</div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+  if (q.get('expanded')) document.querySelectorAll('.disc').forEach(d => d.classList.add('open'));
+
+  // Rings: BatteryRow (64 px, 4.5 px stroke).
+  const rings = [['Left', 30], ['Right', 20], ['Case', 60]];
+  const colour = p => p <= 10 ? 'var(--low)' : p <= 20 ? 'var(--warn)' : 'var(--good)';
+  document.getElementById('rings').innerHTML = rings.map(([name, p]) => {
+    const r = (64 - 4.5) / 2, c = 2 * Math.PI * r;
+    return `<div><svg width="64" height="64" style="display:block;margin:0 auto">
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--track)" stroke-width="4.5"/>
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="${colour(p)}" stroke-width="4.5" stroke-linecap="round"
+        stroke-dasharray="${c * p / 100} ${c}" transform="rotate(-90 32 32)"/></svg>
+      <div class="pct">${p}%</div><div class="cap">${name}</div></div>`;
+  }).join('');
+
+  // The same day as battery-chart.html: one value per half hour from 18:30 yesterday.
+  const N = 48, gap = null;
+  const levels = [70, 60, 50, 40, 60, 80, 90, ...Array(21).fill(gap),
+                  100, 100, 90, 90, 80, 70, 60, 80, 100, 100, 90, 90, 80, 70, 60, 50, 40, 30, 20, 20];
+  const charging = new Set([4, 5, 6, 35, 36]);
+  const W = 526, H = 132, TOP = 16, BOTTOM = 20, AXIS = 36, MAXBAR = 10, GAP = 3, CORNER = 3;
+  const left = 0, right = W - AXIS, top = TOP, bottom = H - BOTTOM;
+  const slot = (right - left) / N, bw = Math.min(Math.max(slot - GAP, 2), MAXBAR);
+  const bx = k => left + k * slot + (slot - bw) / 2;
+  const y = p => bottom - p / 100 * (bottom - top);
+  const svg = [];
+  for (const p of [100, 50, 0]) {
+    const yy = y(p) + (p === 0 ? -0.5 : 0.5);
+    svg.push(`<line x1="${left}" x2="${right}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>`);
+    svg.push(`<text x="${right + 6}" y="${yy}" dominant-baseline="middle">${p}%</text>`);
+  }
+  for (let k = 0; k < N; k++) {
+    if (!charging.has(k)) continue;
+    let e = k; while (charging.has(e + 1)) e++;
+    const x0 = bx(k), x1 = bx(e) + bw;
+    svg.push(`<rect x="${x0 - 1.5}" y="${top}" width="${x1 - x0 + 3}" height="${bottom - top}" rx="${CORNER}" fill="var(--charge)"/>`);
+    const cx = (x0 + x1) / 2;
+    svg.push(`<path transform="translate(${cx - 3.4} ${top - 13}) scale(.85)" d="M5,0 L0,7 L3.6,7 L2.6,12 L8,4.6 L4.4,4.6 Z" fill="var(--good)"/>`);
+    k = e;
+  }
+  levels.forEach((p, k) => {
+    if (p === null) return;
+    const x = bx(k), yy = Math.min(y(p), bottom - 2), r = Math.min(CORNER, bw / 2);
+    svg.push(`<path d="M${x},${bottom} V${yy + r} A${r},${r} 0 0 1 ${x + r},${yy} H${x + bw - r} A${r},${r} 0 0 1 ${x + bw},${yy + r} V${bottom} Z" fill="${colour(p)}"/>`);
+  });
+  [[5.5, '00:00'], [11.5, '06:00'], [17.5, '12:00'], [23.5, '18:00']].forEach(([h, label]) => {
+    const x = Math.round(left + h / 24 * (right - left)) + 0.5;
+    svg.push(`<line x1="${x}" x2="${x}" y1="${top}" y2="${bottom}" stroke="var(--grid)" stroke-width="1" opacity=".5"/>`);
+    svg.push(`<text x="${Math.min(x + 3, right - 30)}" y="${bottom + 4}" dominant-baseline="hanging">${label}</text>`);
+  });
+  document.getElementById('chart').innerHTML = svg.join('');
+})();
+</script>
+</body>
+</html>
