@@ -79,6 +79,16 @@ public sealed class PodBridgeConfig
     /// <summary>Warn if the AirPods mic stays silent this long during a call (0 = off).</summary>
     public int SilentMicWarningSeconds { get; set; } = 20;
 
+    /// <summary>
+    /// EXPERIMENTAL, off by default. While a PowerPoint slide show is in front, AirPods stem presses
+    /// turn slides (one or two presses: next, three: previous) instead of playing or skipping music.
+    /// Listens to media keys through a low-level keyboard hook (no admin) only while on.
+    /// </summary>
+    public bool PresentationClicker { get; set; }
+
+    /// <summary>EXPERIMENTAL, off by default. "Find My AirPods": a warmer/colder meter per pod, from the Bluetooth signal.</summary>
+    public bool FindMyPods { get; set; }
+
     /// <summary>Optional exact endpoint names, if auto-detection picks the wrong ones.</summary>
     public string? MusicOutputName { get; set; }
     public string? CallOutputName { get; set; }

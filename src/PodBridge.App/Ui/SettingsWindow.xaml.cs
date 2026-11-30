@@ -36,6 +36,7 @@ public partial class SettingsWindow : Window
     public event Action? CheckUpdatesClicked, UpdateClicked, InstallClicked, UninstallClicked, NotificationSettingsClicked;
     private bool _installed;
     public event Action<bool>? ConversationAwarenessChosen;
+    public event Action? StemPressTestClicked, FindPodsClicked;
     private bool _applyingAdvanced;
 
     public SettingsWindow(PodBridgeConfig cfg)
@@ -88,6 +89,10 @@ public partial class SettingsWindow : Window
             rb.Checked += (_, _) => { if (!_applyingAdvanced) NoiseModeChosen?.Invoke(mode); };
         CaSw.Checked += (_, _) => { if (!_applyingAdvanced) ConversationAwarenessChosen?.Invoke(true); };
         CaSw.Unchecked += (_, _) => { if (!_applyingAdvanced) ConversationAwarenessChosen?.Invoke(false); };
+        Bind(ClickerSw, v => _cfg.PresentationClicker = v);
+        Bind(FindPodsSw, v => { _cfg.FindMyPods = v; FindPodsBtn.IsEnabled = v; });
+        StemTestBtn.Click += (_, _) => StemPressTestClicked?.Invoke();
+        FindPodsBtn.Click += (_, _) => FindPodsClicked?.Invoke();
         LoginSw.Checked += (_, _) => { if (!_loading) Autostart.Set(true); };
         LoginSw.Unchecked += (_, _) => { if (!_loading) Autostart.Set(false); };
     }
@@ -106,6 +111,9 @@ public partial class SettingsWindow : Window
         AdvancedSw.IsChecked = _cfg.AdvancedFeatures;
         AutoUpdateSw.IsChecked = _cfg.CheckForUpdates;
         FancyArtSw.IsChecked = _cfg.FancyArtwork;
+        ClickerSw.IsChecked = _cfg.PresentationClicker;
+        FindPodsSw.IsChecked = _cfg.FindMyPods;
+        FindPodsBtn.IsEnabled = _cfg.FindMyPods;
         ApplyArtwork();
         LoginSw.IsChecked = Autostart.IsEnabled;
         MaterialsSw.IsChecked = _cfg.UseSystemMaterials;
@@ -165,6 +173,20 @@ public partial class SettingsWindow : Window
             ? "In Start and Settings → Apps. Updates install with one click."
             : "Adds PodBridge to Start and Settings → Apps, and enables one-click updates. No administrator rights needed.";
         InstallBtn.Content = a.Installed ? "Uninstall…" : "Install for This User";
+    }
+
+    /// <summary>Stem press test result (experimental). Screen readers hear it when it changes.</summary>
+    public void ApplyStemPressTest(string status, bool running)
+    {
+        StemTestBtn.Content = running ? "Listening…" : "Start Test";
+        StemTestBtn.IsEnabled = !running;
+        if (StemTestText.Text == status) return;
+        StemTestText.Text = status;
+        // The countdown changes every second; only announce real news, not each tick.
+        if (!status.StartsWith("Listening", StringComparison.Ordinal))
+            (System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(StemTestText)
+             ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(StemTestText))
+                ?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
     }
 
     public void ApplyAdvanced(AdvancedState a)

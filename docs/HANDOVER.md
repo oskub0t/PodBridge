@@ -31,6 +31,8 @@ https://github.com/oskub0t/PodBridge
 | Update check (daily, GitHub Releases) + one-click update | `Updater.cs`, `ReleaseInfo` | release flow confirmed for v0.4.1 |
 | Apple-only Bluetooth filter | `BluetoothFilter` config, on by default | perf figures look fine (11.6 adverts/s, AirPods every ~172 ms, CPU 0.8 %) |
 | Fluent/Mica Settings window, Acrylic cards, dark mode, focus ring, screen-reader labels | WPF Fluent theme + DWM | confirmed visually earlier |
+| *Experimental, off by default:* slide clicker (stem press → → / ← in a PowerPoint slide show or presenter view) | media keys via `WH_KEYBOARD_LL` (own thread, swallowed only while a slide show is in front) + unhandled `WM_APPCOMMAND` via shell hook; `PresentationClicker`, `StemPressTest`; Settings → Experimental → Test stem press | built, untested: unknown which channel (if any) AVRCP presses use; every press is in the timeline |
+| *Experimental, off by default:* Find My AirPods (warmer/colder meter per pod) | advert RSSI per pod (status bit 0x20), median-of-3 + 2 s / 6 s EMAs, −90…−40 dBm; `PodFinder`, `FindPodsWindow`, tray menu | built, untested |
 
 ## Architecture
 
@@ -171,8 +173,7 @@ Field captures are kept as unit tests (`FeatureTests.cs`, `LidAndConnectTests.cs
    Microsoft.Toolkit.Uwp.Notifications (could be replaced with the WinRT toast API directly).
 3. **Notifications show "off"** on the owner's PC; verify in Windows Settings → Notifications.
 4. **Split `AppController`** (connection, ears/lid, cards, calls, updates, diagnostics).
-5. Ideas not started: presentation clicker (stem presses via media session → arrow keys; needs a
-   test that AVRCP presses reach PodBridge), walk-away lock, nearby finder (RSSI meter), battery
+5. Ideas not started: walk-away lock, battery
    history/time-left, global shortcuts, iPhone media/battery via BLE (AMS).
 6. Code signing (SignPath Foundation, free for OSS) to avoid SmartScreen/AppLocker issues.
 7. Optional: history clean-up of committed exes; bump GitHub Actions to Node 24 versions.
