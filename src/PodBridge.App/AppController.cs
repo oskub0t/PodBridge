@@ -155,6 +155,7 @@ internal sealed class AppController : IDisposable
 
         _ble.Advertisement += s => _ui.BeginInvoke(() => OnAdvertisement(s));
         _ble.Failed += msg => _ui.BeginInvoke(() => { _bleWarning = msg; Log.Write(msg); RefreshUi(); });
+        _ble.StoppedUnexpectedly += why => _ui.BeginInvoke(() => EarLog($"Bluetooth scanning stopped by Windows ({why})"));
 
         _media.PlaybackStarted += () => _ui.BeginInvoke(() => OnPcAudioStarted(null));
         CardChrome.UseMaterials = _cfg.UseSystemMaterials;
@@ -390,6 +391,7 @@ internal sealed class AppController : IDisposable
             .Where(e => EndpointResolver.BaseDeviceName(e.Name)
                 .Equals(_endpoints.DeviceName, StringComparison.OrdinalIgnoreCase));
         int ok = _audio.RequestConnection(all, connect: true);
+        EarLog($"connect requested: {_audio.LastRequestSummary}");
         if (ok == 0)
         {
             _card?.SetState(CardState.Failed, "Windows didn't accept the connect request. Try Bluetooth settings.");
@@ -401,11 +403,14 @@ internal sealed class AppController : IDisposable
 
     private void Disconnect()
     {
-        if (_endpoints is null) return;
+        if (_endpoints is null) { EarLog("disconnect: AirPods not found among Windows' audio devices"); return; }
         var all = _audio.GetEndpoints()
             .Where(e => EndpointResolver.BaseDeviceName(e.Name)
                 .Equals(_endpoints.DeviceName, StringComparison.OrdinalIgnoreCase));
-        _audio.RequestConnection(all, connect: false);
+        int ok = _audio.RequestConnection(all, connect: false);
+        EarLog($"disconnect requested: {_audio.LastRequestSummary}");
+        if (ok == 0)
+            Hud.Show("Couldn't disconnect", "Windows didn't accept the request. Use Bluetooth settings instead.", HudKind.Warning, 6);
         _manualDisconnectAt = DateTimeOffset.Now;
     }
 
@@ -715,6 +720,45 @@ internal sealed class AppController : IDisposable
 
     // ---------------- Timer ----------------
 
+    private DateTimeOffset _lastBleRestart;
+    private readonly MicHeal _micHeal = new();
+
+    /// <summary>Connected without the AirPods mic: bring the hands-free link up if Windows still has
+    /// its driver (no interruption), otherwise say a reconnect is needed.</summary>
+    private void HealMic(DateTimeOffset now)
+    {
+        string device = _endpoints?.DeviceName ?? _cfg.DeviceName ?? "";
+        bool unplugged = _audio.GetEndpoints().Any(e => e.Flow == Flow.Capture && !e.Active &&
+            EndpointResolver.BaseDeviceName(e.Name).Equals(device, StringComparison.OrdinalIgnoreCase));
+        switch (_micHeal.Tick(_connected, _endpoints?.Mic?.Active == true, unplugged, now))
+        {
+            case MicHealAction.ConnectHandsFree:
+                // Not Connect(): we're already connected, so no "connecting" state or timeout.
+                _audio.RequestConnection(_audio.GetEndpoints().Where(e =>
+                    EndpointResolver.BaseDeviceName(e.Name).Equals(device, StringComparison.OrdinalIgnoreCase)), connect: true);
+                EarLog($"connected without the AirPods mic → asked its hands-free link to connect: {_audio.LastRequestSummary}");
+                break;
+            case MicHealAction.NeedsReconnect:
+                EarLog("connected without the AirPods mic (hands-free driver not present): a reconnect fixes it");
+                break;
+        }
+    }
+
+    /// <summary>Windows can stop the BLE watcher (e.g. while the Bluetooth stack reconnects);
+    /// without it, lid cards and ear detection go quiet. Restart it, at most every 5 s.</summary>
+    private void KeepScanning(DateTimeOffset now)
+    {
+        if (!_ble.NeedsRestart || now - _lastBleRestart < TimeSpan.FromSeconds(5)) return;
+        _lastBleRestart = now;
+        try
+        {
+            _ble.Restart();
+            _bleWarning = null;
+            EarLog("Bluetooth scanning restarted");
+        }
+        catch (Exception ex) { EarLog($"Bluetooth scanning couldn't restart: {ex.Message}"); }
+    }
+
     private void Tick()
     {
         var now = DateTimeOffset.Now;
@@ -724,7 +768,9 @@ internal sealed class AppController : IDisposable
             if (!_updateBusy && now - _startedAt > TimeSpan.FromMinutes(1) &&
                 UpdatePolicy.ShouldCheck(_cfg.CheckForUpdates, _cfg.LastUpdateCheck, now))
                 _ = CheckForUpdatesAsync(manual: false);
+            KeepScanning(now);
             UpdateConnection();
+            HealMic(now);
             UpdateAdvanced(now);
             CheckCalls();
             UpdatePerformance(now);

@@ -9,10 +9,9 @@ namespace PodBridge.App.Platform;
 /// Events fire on a thread-pool thread.</summary>
 internal sealed class BleScanner : IDisposable
 {
-    private readonly BluetoothLEAdvertisementWatcher _watcher = new()
-    {
-        ScanningMode = BluetoothLEScanningMode.Passive,
-    };
+    private BluetoothLEAdvertisementWatcher _watcher;
+    private readonly bool _appleOnly;
+    private volatile bool _wanted;
 
     private long _delivered, _apple, _parsed;
 
@@ -21,6 +20,11 @@ internal sealed class BleScanner : IDisposable
     /// <summary>Raised when scanning stops unexpectedly, with a human explanation.</summary>
     public event Action<string>? Failed;
 
+    /// <summary>Raised whenever Windows stops the watcher while we still want it running, even
+    /// "cleanly" (0.4.10 field log: scanning had stopped with no error, so nothing restarted it
+    /// and lid cards and ear detection went quiet).</summary>
+    public event Action<string>? StoppedUnexpectedly;
+
     /// <param name="appleOnly">
     /// Ask Windows to deliver only advertisements carrying Apple manufacturer data, instead of every
     /// Bluetooth device nearby. Less work in busy places; can be turned off (config
@@ -28,14 +32,21 @@ internal sealed class BleScanner : IDisposable
     /// </param>
     public BleScanner(bool appleOnly)
     {
-        if (appleOnly)
-            _watcher.AdvertisementFilter.Advertisement.ManufacturerData.Add(
-                new BluetoothLEManufacturerData { CompanyId = ProximityPairingParser.AppleCompanyId });
-        AppleOnly = appleOnly;
+        _appleOnly = appleOnly;
+        _watcher = CreateWatcher();
+    }
 
-        _watcher.Received += OnReceived;
-        _watcher.Stopped += (_, e) =>
+    private BluetoothLEAdvertisementWatcher CreateWatcher()
+    {
+        var w = new BluetoothLEAdvertisementWatcher { ScanningMode = BluetoothLEScanningMode.Passive };
+        if (_appleOnly)
+            w.AdvertisementFilter.Advertisement.ManufacturerData.Add(
+                new BluetoothLEManufacturerData { CompanyId = ProximityPairingParser.AppleCompanyId });
+        w.Received += OnReceived;
+        w.Stopped += (_, e) =>
         {
+            if (!_wanted) return;
+            StoppedUnexpectedly?.Invoke(e.Error.ToString());
             if (e.Error == BluetoothError.Success) return;
             Failed?.Invoke(e.Error switch
             {
@@ -45,17 +56,33 @@ internal sealed class BleScanner : IDisposable
                 _ => $"Bluetooth scanning stopped ({e.Error}).",
             });
         };
+        return w;
     }
 
-    public bool AppleOnly { get; }
+    public bool AppleOnly => _appleOnly;
 
     /// <summary>Counters since start: everything delivered, Apple data, parsed AirPods status adverts.</summary>
     public (long Delivered, long Apple, long Parsed) Counts =>
         (Interlocked.Read(ref _delivered), Interlocked.Read(ref _apple), Interlocked.Read(ref _parsed));
 
-    public void Start() => _watcher.Start();
-    public void Stop() => _watcher.Stop();
+    public void Start() { _wanted = true; _watcher.Start(); }
+    public void Stop() { _wanted = false; _watcher.Stop(); }
     public bool IsRunning => _watcher.Status == BluetoothLEAdvertisementWatcherStatus.Started;
+
+    /// <summary>Should be running but isn't.</summary>
+    public bool NeedsRestart => _wanted && !IsRunning;
+
+    /// <summary>Starts scanning again; uses a fresh watcher if Windows won't restart the old one.</summary>
+    public void Restart()
+    {
+        try { _watcher.Start(); }
+        catch (Exception)
+        {
+            _watcher.Received -= OnReceived;
+            _watcher = CreateWatcher();
+            _watcher.Start();
+        }
+    }
 
     private void OnReceived(BluetoothLEAdvertisementWatcher sender, BluetoothLEAdvertisementReceivedEventArgs e)
     {
@@ -75,6 +102,7 @@ internal sealed class BleScanner : IDisposable
 
     public void Dispose()
     {
+        _wanted = false;
         _watcher.Received -= OnReceived;
         if (IsRunning) _watcher.Stop();
     }

@@ -1,6 +1,6 @@
 # PodBridge handover
 
-State as of **28 Nov 2026, version 0.4.10** (`main`; v0.4.9 published). Read this first when picking the project up.
+State as of **28 Nov 2026, version 0.4.11** (`main`; v0.4.9 published). Read this first when picking the project up.
 `CLAUDE.md` has the short version of the working rules.
 
 ## What it is
@@ -151,6 +151,14 @@ Field captures are kept as unit tests (`FeatureTests.cs`, `LidAndConnectTests.cs
    d. If not: try toggling the Hands-free service (BluetoothSetServiceState) and check whether a
       standard user may; otherwise nothing left short of re-pairing (needs the case button).
    e. "High-quality calls" (laptop mic + stereo) makes a missing AirPods mic harmless.
+   **Update (0.4.11):** a reconnect brought the mic back (owner); afterwards the AirPods' Headset
+   endpoints were "unplugged" (driver present) instead of "not present". PodBridge's Disconnect
+   "didn't work": its result was ignored; now logged per driver in the timeline plus a notice
+   when refused. `MicHeal`: connected ≥8 s without mic → if the Headset endpoint is unplugged,
+   KS reconnect (no audio gap); if not present, only logged for now. Next: once the timeline shows
+   whether KS disconnect is accepted, add the full disconnect → connect cycle (outside calls).
+   Also 0.4.10 showed "BLE running: False" with no warning: Windows stopped the watcher cleanly
+   and nothing restarted it. Now restarted within 5 s (`BleScanner.Restart`), logged.
    Watch: private memory 179 MB after start (28 Nov) vs 277 MB after ~2 days (30 Nov); ask for
    another reading before suspecting a leak (cards are new windows each time).
 2. **Memory**: 0.4.6 reported 460 MB working set, 268 MB private, only 6 MB .NET heap, GPU tier 2.

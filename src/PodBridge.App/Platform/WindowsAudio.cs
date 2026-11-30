@@ -118,6 +118,7 @@ internal sealed class WindowsAudio : IAudioBackend, IMicLevelSource
     public int RequestConnection(IEnumerable<AudioEndpoint> endpointsOfDevice, bool connect)
     {
         var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var results = new List<string>();
         int ok = 0;
         foreach (var ep in endpointsOfDevice)
         {
@@ -141,13 +142,19 @@ internal sealed class WindowsAudio : IAudioBackend, IMicLevelSource
                 };
                 int hr = ((IKsControl)k).KsProperty(ref prop, (uint)Marshal.SizeOf<KsProperty>(), IntPtr.Zero, 0, out _);
                 Log.Write($"BT {(connect ? "connect" : "disconnect")} via {ep.Name}: 0x{hr:X8}");
+                results.Add($"{ep.Name} 0x{hr:X8}");
                 if (hr == 0) ok++;
             }
             catch (Exception ex) when (ex is COMException or InvalidCastException)
             {
                 Log.Write($"BT request failed on {ep.Name}: {ex.Message}");
+                results.Add($"{ep.Name} failed ({ex.GetType().Name})");
             }
         }
+        LastRequestSummary = results.Count == 0 ? "no Bluetooth driver reachable" : $"{ok} of {results.Count} accepted: {string.Join("; ", results)}";
         return ok;
     }
+
+    /// <summary>What the last connect/disconnect request did, per driver (for the timeline).</summary>
+    public string LastRequestSummary { get; private set; } = "";
 }

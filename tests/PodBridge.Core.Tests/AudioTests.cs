@@ -231,3 +231,29 @@ public class HiddenMicTests
         Assert.Empty(HiddenMic.DisabledAirPodsEndpoints(all, null));
     }
 }
+
+public class MicHealTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 11, 30, 15, 17, 30, TimeSpan.Zero);
+
+    [Fact]
+    public void Waits_for_a_late_mic_then_acts_once_per_connection()
+    {
+        var h = new MicHeal();
+        Assert.Equal(MicHealAction.None, h.Tick(true, false, true, T0));
+        Assert.Equal(MicHealAction.None, h.Tick(true, false, true, T0.AddSeconds(5)));      // grace
+        Assert.Equal(MicHealAction.ConnectHandsFree, h.Tick(true, false, true, T0.AddSeconds(9)));
+        Assert.Equal(MicHealAction.None, h.Tick(true, false, true, T0.AddSeconds(20)));     // once
+        h.Tick(false, false, false, T0.AddSeconds(30));                                     // disconnected
+        h.Tick(true, false, false, T0.AddSeconds(40));
+        Assert.Equal(MicHealAction.NeedsReconnect, h.Tick(true, false, false, T0.AddSeconds(49)));
+    }
+
+    [Fact]
+    public void Nothing_to_do_when_the_mic_arrives()
+    {
+        var h = new MicHeal();
+        h.Tick(true, false, true, T0);
+        Assert.Equal(MicHealAction.None, h.Tick(true, true, false, T0.AddSeconds(10)));
+    }
+}
