@@ -44,7 +44,7 @@ internal sealed partial class AppController
 
         _walkAway.ObserveScanning(_ble.IsRunning, now);
         _walkAway.ObserveConnection(_connected, now);
-        if (!_walkAway.Evaluate(now, UserSession.InputIdle, _calls.InCall)) return;
+        if (!_walkAway.Evaluate(now, UserSession.InputIdle, InCall)) return;
 
         bool ok = UserSession.Lock();
         Log.Write($"Walk-away lock: {(ok ? "locked this PC" : "LockWorkStation failed")}");

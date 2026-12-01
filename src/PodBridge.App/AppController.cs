@@ -107,6 +107,14 @@ internal sealed partial class AppController : IDisposable
     private DateTimeOffset _panelClosedAt;
     private ResolvedEndpoints? _endpoints;
     private bool _connected, _manualCallMode, _learnMode;
+
+    /// <summary>The user chose Music in the tray while a call app held the mic: not a call (e.g. Teams'
+    /// device settings or pre-join screen testing the mic). Lasts until the app releases the mic.</summary>
+    private bool _notACall;
+
+    /// <summary>In a call as far as features are concerned: a call app holds the mic and the user hasn't
+    /// said otherwise.</summary>
+    private bool InCall => _calls.InCall && !_notACall;
     private DateTimeOffset? _connectRequestedAt;
     private DateTimeOffset _manualDisconnectAt = DateTimeOffset.MinValue;
     private string? _bleWarning, _micWarning;
@@ -331,7 +339,12 @@ internal sealed partial class AppController : IDisposable
         {
             _caseOpenedAdvertAt = null;
             card.ContentRendered += (_, _) =>
-                EarLog($"card on screen {(DateTimeOffset.Now - advertAt).TotalMilliseconds:0} ms after that advert");
+            {
+                var delay = DateTimeOffset.Now - advertAt;
+                EarLog(delay < TimeSpan.FromMinutes(1)
+                    ? $"card on screen {delay.TotalMilliseconds:0} ms after that advert"
+                    : "card on screen only now (the PC was asleep or busy)");
+            };
         }
         card.Show(title, battery, state, detail);
         return card;
@@ -395,10 +408,11 @@ internal sealed partial class AppController : IDisposable
         {
             var listed = EndpointResolver.FindAirPodsDevices(_audio.GetEndpoints());
             EarLog($"connect: no Windows audio device matches '{_cfg.DeviceName}'" +
-                   (listed.Count > 0 ? $" (Windows lists: {string.Join(", ", listed)})" : " (no AirPods paired)"));
-            Hud.Show("Can't find your AirPods in Windows",
+                   (listed.Count > 0 ? $" (Windows lists: {string.Join(", ", listed)})" : " (Windows lists no AirPods audio device right now)"));
+            // Paired AirPods can have no audio device for a moment while disconnected, so don't say "pair them".
+            Hud.Show("Can't reach your AirPods right now",
                 listed.Count > 0 ? "They may have a new name. Use Settings → Help → Set up different AirPods."
-                                 : "Pair them in Bluetooth settings first.", HudKind.Warning, 6);
+                                 : "Wait a few seconds and try again, or use Bluetooth settings → Connect.", HudKind.Warning, 6);
             return;
         }
         var all = _audio.GetEndpoints()
@@ -436,9 +450,13 @@ internal sealed partial class AppController : IDisposable
         if (now)
         {
             Log.Write("AirPods connected");
+            EarLog($"AirPods connected: {(_endpoints?.Mic is null ? "sound only, no mic" : "sound and mic")}" +
+                   (DateTimeOffset.Now - _manualDisconnectAt < TimeSpan.FromSeconds(20)
+                       ? $" ({(DateTimeOffset.Now - _manualDisconnectAt).TotalSeconds:0} s after a disconnect request: worn AirPods reconnect by themselves)"
+                       : ""));
             if (_endpoints?.Mic is null) TryRestoreMic(quiet: true); // its mic can also just be a moment late
             _connectRequestedAt = null;
-            bool call = _manualCallMode || (_cfg.AutoCallMode && _calls.InCall);
+            bool call = _manualCallMode || (_cfg.AutoCallMode && InCall);
             bool inCase = _cfg.EarDetection && !call && _ear.InEarCount == 0 && !_presence.IsStale(DateTimeOffset.Now);
             if (inCase)
             {
@@ -457,6 +475,7 @@ internal sealed partial class AppController : IDisposable
         else
         {
             Log.Write("AirPods disconnected");
+            EarLog("AirPods disconnected");
             _micWarning = null;
             _waitingForEars = false;
             _ear.Reset();
@@ -520,7 +539,7 @@ internal sealed partial class AppController : IDisposable
         {
             _waitingForEars = false;
             Log.Write("A bud is in: moving sound to the AirPods");
-            if (_manualCallMode || (_cfg.AutoCallMode && _calls.InCall)) _mode.ApplyCallMode(); else _mode.ApplyMusicMode();
+            if (_manualCallMode || (_cfg.AutoCallMode && InCall)) _mode.ApplyCallMode(); else _mode.ApplyMusicMode();
         }
     }
 
@@ -529,6 +548,8 @@ internal sealed partial class AppController : IDisposable
     private void OnCallStarted(string app)
     {
         Log.Write($"Call started ({app})");
+        EarLog($"CALL started: {FriendlyApp(app)} is using a microphone (Windows' privacy record; a settings or " +
+               "pre-join screen that tests the mic counts too)");
         _watchdog.Reset();
         if (!_cfg.AutoCallMode) return;
 
@@ -549,6 +570,8 @@ internal sealed partial class AppController : IDisposable
     private void OnCallEnded()
     {
         Log.Write("Call ended");
+        _notACall = false;
+        EarLog("CALL ended: the call app released the microphone");
         _micWarning = null;
         if (_mode.InCallMode && !_manualCallMode && _connected)
         {
@@ -601,7 +624,7 @@ internal sealed partial class AppController : IDisposable
         if (action == EarAction.None) return;
         string? skip = !_cfg.EarDetection ? "ear detection is off"
                      : !_connected ? "AirPods not connected to this PC"
-                     : _calls.InCall ? "in a call" : null;
+                     : InCall ? "in a call" : null;
         if (skip is not null) { EarLog($"→ would {action.ToString().ToLower()}, skipped: {skip}"); return; }
         _ = RunEarActionAsync(action, source);
     }
@@ -887,6 +910,12 @@ internal sealed partial class AppController : IDisposable
         panel.ModeChosen += call =>
         {
             _manualCallMode = call;
+            if (!call && _calls.InCall && !_notACall)
+            {
+                _notACall = true;
+                EarLog($"you chose Music: {FriendlyApp(_calls.CallApp ?? "")} holding the mic is not treated as a call until it lets go");
+            }
+            if (call) _notACall = false;
             if (call) _mode.ApplyCallMode(); else _mode.ApplyMusicMode();
             RefreshUi();
         };
@@ -934,7 +963,8 @@ internal sealed partial class AppController : IDisposable
                       $"notifications: {(Notifications.Enabled ? "on" : "off")}  last update check: {_cfg.LastUpdateCheck?.ToString("u") ?? "never"}");
         sb.AppendLine($"BLE running: {_ble.IsRunning}  warning: {_bleWarning ?? "none"}");
         sb.AppendLine($"Performance: {_perfSummary}");
-        sb.AppendLine($"Connected: {_connected}  call mode: {_mode.InCallMode}  in call: {_calls.InCall} ({_calls.CallApp})");
+        sb.AppendLine($"Connected: {_connected}  call mode: {_mode.InCallMode}  in call: {_calls.InCall} ({_calls.CallApp})" +
+                      (_notACall ? "  (you chose Music: not treated as a call)" : ""));
         sb.AppendLine().AppendLine("Config:").AppendLine(JsonSerializer.Serialize(_cfg));
 
         sb.AppendLine().AppendLine("Audio endpoints:");

@@ -188,6 +188,15 @@ Field captures are kept as unit tests (`FeatureTests.cs`, `LidAndConnectTests.cs
    d. If not: try toggling the Hands-free service (BluetoothSetServiceState) and check whether a
       standard user may; otherwise nothing left short of re-pairing (needs the case button).
    e. "High-quality calls" (laptop mic + stereo) makes a missing AirPods mic harmless.
+   **1 Dec (0.5.3 log):** connected again with sound only (Headset "not present") during a Teams
+   call; repair waited for the call. Disconnect requests are accepted, but worn AirPods reconnect by
+   themselves (likely; 0.5.4 logs connects/disconnects with "N s after a disconnect request" to
+   confirm). Open questions for the owner: does Windows Settings say "Connected voice, music" or only
+   "music" when the mic is missing; does Windows' own Disconnect → Connect fix it; does it happen with
+   the iPhone's Bluetooth off (iPhone holding the call link?).
+   "In a call" = a call app holds a mic (Windows privacy record). New Teams also holds it in its
+   device-settings meter / pre-join screen → false calls. Choosing Music in the tray now marks it
+   "not a call" until the app releases the mic (`_notACall`).
    **Update (0.4.11):** a reconnect brought the mic back (owner); afterwards the AirPods' Headset
    endpoints were "unplugged" (driver present) instead of "not present". PodBridge's Disconnect
    "didn't work": its result was ignored; now logged per driver in the timeline plus a notice

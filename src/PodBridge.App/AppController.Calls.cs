@@ -33,7 +33,7 @@ internal sealed partial class AppController
     /// "Move to This PC" or to treat it as the user disconnecting.</summary>
     private bool MicRepairBusy => _micRepair.Busy;
 
-    private bool AnyCallMode => _calls.InCall || _mode.InCallMode || _manualCallMode;
+    private bool AnyCallMode => InCall || _mode.InCallMode || _manualCallMode;
 
     /// <summary>Called every tick, after UpdateConnection and HealMic.</summary>
     private void TickCalls(DateTimeOffset now)
