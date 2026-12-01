@@ -153,7 +153,8 @@ internal sealed partial class AppController
                 $"Windows isn't offering the AirPods mic right now, so {name} uses this PC's mic. " +
                 (_micRepair.Pending
                     ? "PodBridge reconnects the AirPods after the call to bring it back."
-                    : "Try reconnecting the AirPods to get it back."),
+                    : "Try reconnecting the AirPods to get it back.") +
+                " If your iPhone is nearby with Bluetooth on, it may be holding the AirPods' call connection.",
                 HudKind.Warning, 10);
         }
     }

@@ -194,6 +194,12 @@ Field captures are kept as unit tests (`FeatureTests.cs`, `LidAndConnectTests.cs
    confirm). Open questions for the owner: does Windows Settings say "Connected voice, music" or only
    "music" when the mic is missing; does Windows' own Disconnect → Connect fix it; does it happen with
    the iPhone's Bluetooth off (iPhone holding the call link?).
+   **Owner test (1 Dec): with the iPhone's Bluetooth off, the AirPods connected to the PC with
+   their mic.** So the iPhone most likely holds the AirPods' call (hands-free) link; one trial, to
+   be repeated. iPhone fix: Settings → Bluetooth → AirPods ⓘ → Connect to This iPhone → "When Last
+   Connected to This iPhone". The no-mic notice now mentions the iPhone.
+   Case card: kept when the lid closes while connecting or with an AirPod in an ear (0.5.4);
+   Connect gives a notice when no card is open, and another if it hasn't connected after 15 s.
    "In a call" = a call app holds a mic (Windows privacy record). New Teams also holds it in its
    device-settings meter / pre-join screen → false calls. Choosing Music in the tray now marks it
    "not a call" until the app releases the mic (`_notACall`).

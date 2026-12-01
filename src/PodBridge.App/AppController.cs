@@ -367,6 +367,13 @@ internal sealed partial class AppController : IDisposable
         if (mine && lid.LastIgnored is string why) EarLog($"lid report ignored: {why}", s.Timestamp);
         switch (ev)
         {
+            case LidEvent.Closed when _card is { IsVisible: true } kept && _cardCaseModel == s.ModelId && KeepCardOpen(kept):
+                // Owner (1 Dec): taking the AirPods out and closing the case shouldn't hide the card
+                // while they connect. It now closes by itself once connected (4 s) or on its own timer.
+                if (mine) EarLog("LID CLOSED: card kept (connecting, or AirPods in your ears)", s.Timestamp);
+                _lidTimer.Stop();
+                _cardCaseModel = null;
+                break;
             case LidEvent.Closed when _card is { IsVisible: true } card && _cardCaseModel == s.ModelId:
                 Log.Write("Lid closed: dismissing card");
                 if (mine) EarLog("LID CLOSED → card dismissed", s.Timestamp);
@@ -388,10 +395,21 @@ internal sealed partial class AppController : IDisposable
         }
     }
 
+    /// <summary>The case card stays when the case closes while the AirPods connect or are in an ear.</summary>
+    private bool KeepCardOpen(ConnectCard card) =>
+        card.State == CardState.Connecting || _connectRequestedAt is not null || _ear.InEarCount is > 0;
+
     private void CheckLid()
     {
         if (_card is not { IsVisible: true } card || _cardCaseModel is null) { _lidTimer.Stop(); return; }
         if (!_lidCadence.LooksGone(DateTimeOffset.Now)) return;
+        if (KeepCardOpen(card))
+        {
+            EarLog("no adverts from the case: card kept (connecting, or AirPods in your ears)");
+            _lidTimer.Stop();
+            _cardCaseModel = null;
+            return;
+        }
         Log.Write($"Case closed: dismissing card (no adverts for {_lidCadence.Threshold.TotalMilliseconds:0} ms)");
         EarLog($"NO ADVERTS for {_lidCadence.Threshold.TotalMilliseconds:0} ms → card dismissed");
         _lidTimer.Stop();
@@ -425,7 +443,8 @@ internal sealed partial class AppController : IDisposable
             return;
         }
         _connectRequestedAt = DateTimeOffset.Now;
-        _card?.SetState(CardState.Connecting);
+        if (_card is { IsVisible: true }) _card.SetState(CardState.Connecting);
+        else Hud.Show($"Connecting to {DeviceTitle}…", null, HudKind.Info, 3); // the button gave no sign of life
     }
 
     private void Disconnect()
@@ -828,8 +847,10 @@ internal sealed partial class AppController : IDisposable
             if (_connectRequestedAt is DateTimeOffset at && !_connected && now - at > ConnectTimeout)
             {
                 _connectRequestedAt = null;
-                _card?.SetState(CardState.Failed,
-                    "Couldn't connect. If they're playing on your phone, pause there and try again.");
+                EarLog("connect: still not connected 15 s after the request");
+                const string why = "Couldn't connect. If they're playing on your phone, pause there and try again.";
+                if (_card is { IsVisible: true }) _card.SetState(CardState.Failed, why);
+                else Hud.Show("Couldn't connect your AirPods", why, HudKind.Warning, 6);
             }
         }
         catch (Exception ex) { Log.Write($"Tick failed: {ex}"); }
